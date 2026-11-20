@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -34,14 +35,20 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // Cache jumlah notifikasi belum-baca selama 30 detik per user
+            // untuk menghindari query DB di setiap request Inertia
             'unreadNotifications' => $request->user()
-                ? \App\Models\Notification::where('user_id', $request->user()->id)
-                    ->where('is_read', false)
-                    ->count()
+                ? Cache::remember(
+                    'unread_notifs_' . $request->user()->id,
+                    30,
+                    fn () => \App\Models\Notification::where('user_id', $request->user()->id)
+                        ->where('is_read', false)
+                        ->count()
+                )
                 : 0,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
-                'error' => fn () => $request->session()->get('error'),
+                'error'   => fn () => $request->session()->get('error'),
             ],
         ];
     }

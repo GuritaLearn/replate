@@ -15,36 +15,49 @@ class MessageController extends Controller
 {
     /**
      * Inbox — daftar percakapan
+     * Menggunakan eager loading untuk menghindari N+1 query
      */
     public function index(Request $request)
     {
         $userId = $request->user()->id;
 
-        // Ambil percakapan unik (grouped by partner + product)
-        $conversations = Message::where('sender_id', $userId)
+        // Ambil semua pesan dengan relasi eager-loaded sekaligus
+        $messages = Message::where('sender_id', $userId)
             ->orWhere('receiver_id', $userId)
+            ->with(['sender:id,name,profile_photo', 'receiver:id,name,profile_photo', 'product:id,title,photo'])
             ->orderBy('created_at', 'desc')
-            ->get()
+            ->get();
+
+        // Kumpulkan seluruh partner/product ID unik terlebih dahulu, lalu ambil sekaligus
+        $partnerIds = $messages->map(function ($msg) use ($userId) {
+            return $msg->sender_id === $userId ? $msg->receiver_id : $msg->sender_id;
+        })->unique()->filter()->values();
+
+        $productIds = $messages->pluck('product_id')->unique()->filter()->values();
+
+        // Preload semua user & product yang dibutuhkan (2 query saja)
+        $partnerMap = User::whereIn('id', $partnerIds)->get()->keyBy('id');
+        $productMap = Product::whereIn('id', $productIds)->get()->keyBy('id');
+
+        $conversations = $messages
             ->groupBy(function ($msg) use ($userId) {
                 $partnerId = $msg->sender_id === $userId ? $msg->receiver_id : $msg->sender_id;
                 $productId = $msg->product_id ?? 0;
                 return $partnerId . '-' . $productId;
             })
-            ->map(function ($messages) use ($userId) {
-                $latest = $messages->first();
+            ->map(function ($msgs) use ($userId, $partnerMap, $productMap) {
+                $latest    = $msgs->first();
                 $partnerId = $latest->sender_id === $userId ? $latest->receiver_id : $latest->sender_id;
-                $partner = User::find($partnerId);
-                $product = $latest->product_id ? Product::find($latest->product_id) : null;
-                $unread = $messages->where('receiver_id', $userId)->where('is_read', false)->count();
+                $unread    = $msgs->where('receiver_id', $userId)->where('is_read', false)->count();
 
                 return [
-                    'partner' => $partner,
-                    'product' => $product,
+                    'partner'        => $partnerMap->get($partnerId),
+                    'product'        => $latest->product_id ? $productMap->get($latest->product_id) : null,
                     'latest_message' => $latest->body,
-                    'latest_time' => $latest->created_at,
-                    'unread' => $unread,
-                    'partner_id' => $partnerId,
-                    'product_id' => $latest->product_id,
+                    'latest_time'    => $latest->created_at,
+                    'unread'         => $unread,
+                    'partner_id'     => $partnerId,
+                    'product_id'     => $latest->product_id,
                 ];
             })
             ->values();
@@ -143,6 +156,6 @@ class MessageController extends Controller
             return back()->with('error', 'Tidak bisa chat dengan diri sendiri.');
         }
 
-        return redirect("/chat/{$product->user_id}/{$product->id}");
+        return redirect()->route('chat.show', [$product->user_id, $product->id]);
     }
 }

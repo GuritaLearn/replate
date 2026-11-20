@@ -124,7 +124,7 @@ class TransactionController extends Controller
 
         $this->emailService->sendTransactionCreated($transaction);
 
-        return redirect("/transactions/{$transaction->id}");
+        return redirect()->route('transactions.show', $transaction->id);
     }
 
     /**
@@ -231,7 +231,7 @@ class TransactionController extends Controller
         }
 
         // === REPOIN SYSTEM ===
-        $product = $transaction->product;
+        // $product sudah didefinisikan di atas (baris update stok), tidak perlu assign ulang
         $points = PointHistory::calculatePoints($product);
 
         // Penjual/pendonor dapat poin
@@ -579,7 +579,7 @@ class TransactionController extends Controller
         // Validasi kuantitas yang diminta
         $requestQty = (int) $request->input('quantity', 1);
         if ($requestQty <= 0) {
-            return back()->with('error', 'Jumlah donasi yang diambil minimal 1 ' . ($product->unit || 'satuan') . '.');
+            return back()->with('error', 'Jumlah donasi yang diambil minimal 1 ' . ($product->unit ?? 'satuan') . '.');
         } elseif ($requestQty > $availableQty) {
             return back()->with('error', "Jumlah yang diminta ({$requestQty} {$product->unit}) melebihi sisa donasi yang tersedia ({$availableQty} {$product->unit}).");
         }
@@ -626,7 +626,7 @@ class TransactionController extends Controller
 
         $this->emailService->sendTransactionCreated($transaction);
 
-        return redirect("/transactions/{$transaction->id}");
+        return redirect()->route('transactions.show', $transaction->id);
     }
 
     /**

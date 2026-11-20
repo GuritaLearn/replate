@@ -25,19 +25,30 @@ Route::get('/', function (ImpactAnalyticsService $impactService) {
 
 Route::get('/marketplace', [ProductController::class, 'index'])->name('marketplace');
 Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show')->whereNumber('product');
-Route::get('/seller/{user}', [ProductController::class, 'sellerProfile'])->name('seller.profile')->whereNumber('user');
+
+// Profil publik pengguna — gunakan /user/{id} sebagai URL kanonik
+// /seller/{id} di-redirect ke /user/{id} agar tidak ada duplikasi konten
 Route::get('/user/{user}', [ProductController::class, 'sellerProfile'])->name('user.profile')->whereNumber('user');
+Route::redirect('/seller/{user}', '/user/{user}')->whereNumber('user');
+
 Route::get('/impact', [ImpactController::class, 'index'])->name('impact');
 Route::get('/impact/report', [ImpactController::class, 'report'])->name('impact.report');
 Route::get('/leaderboard', [ImpactController::class, 'leaderboard'])->name('leaderboard');
 
-// ============ DASHBOARD (SEMUA USER LOGIN) ============
-Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth'])
-    ->name('dashboard');
+Route::get('/faq', function () {
+    return Inertia::render('FAQ');
+})->name('faq');
 
-// ============ SEMUA USER LOGIN ============
+Route::get('/terms', function () {
+    return Inertia::render('Terms');
+})->name('terms');
+
+// ============ DASHBOARD (SEMUA USER LOGIN) ============
+// Pindah ke dalam group auth agar konsisten
 Route::middleware('auth')->group(function () {
+
+    // Dashboard
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Profile (bawaan Breeze)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -117,7 +128,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/users', [AdminController::class, 'users'])->name('users');
     Route::patch('/users/{user}/toggle-blacklist', [AdminController::class, 'toggleBlacklist'])->name('users.toggleBlacklist');
     Route::get('/redeem', [AdminController::class, 'redeemPage'])->name('redeem');
-    Route::match(['get', 'post'], '/redeem/search', [AdminController::class, 'redeemSearch'])->name('redeem.search');
+    Route::get('/redeem/search', [AdminController::class, 'redeemSearch'])->name('redeem.search');
     Route::post('/redeem/process', [AdminController::class, 'redeemProcess'])->name('redeem.process');
 });
 
@@ -127,15 +138,5 @@ Route::middleware(['auth', 'role:partner'])->prefix('partner')->name('partner.')
     Route::get('/history', [DashboardController::class, 'partnerHistory'])->name('history');
     Route::patch('/transactions/{transaction}/confirm', [TransactionController::class, 'partnerConfirm'])->name('confirm');
 });
-
-
-    // Halaman publik
-    Route::get('/faq', function () {
-        return Inertia::render('FAQ');
-    })->name('faq');
-
-    Route::get('/terms', function () {
-        return Inertia::render('Terms');
-    })->name('terms');
 
 require __DIR__.'/auth.php';

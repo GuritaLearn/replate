@@ -437,7 +437,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
 
                             {/* Seller info */}
                             {product.user && (
-                                <Link href={`/seller/${product.user.id}`} className="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-2xl flex items-center justify-between gap-3.5 hover:bg-gray-100 transition group shadow-xs">
+                                <Link href={`/user/${product.user.id}`} className="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-2xl flex items-center justify-between gap-3.5 hover:bg-gray-100 transition group shadow-xs">
                                     <div className="flex items-center gap-3.5">
                                         <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800 font-bold text-base shrink-0 border border-emerald-200">
                                             {product.user.name.charAt(0)}

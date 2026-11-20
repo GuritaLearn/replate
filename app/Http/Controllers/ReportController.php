@@ -79,17 +79,22 @@ class ReportController extends Controller
             'related_type' => Report::class,
         ]);
 
-        // Notifikasi ke seluruh Admin
-        $admins = User::where('role', UserRole::ADMIN)->get();
-        foreach ($admins as $admin) {
-            Notification::create([
-                'user_id' => $admin->id,
-                'title' => 'Laporan Produk Baru',
-                'message' => "{$user->name} melaporkan produk \"{$product->title}\".",
-                'type' => NotificationType::REPORT,
-                'related_id' => $report->id,
-                'related_type' => Report::class,
-            ]);
+        // Notifikasi ke seluruh Admin (batch insert, bukan N×INSERT)
+        $admins = User::where('role', UserRole::ADMIN)->pluck('id');
+        $adminNotifs = $admins->map(fn ($adminId) => [
+            'user_id'      => $adminId,
+            'title'        => 'Laporan Produk Baru',
+            'message'      => "{$user->name} melaporkan produk \"{$product->title}\".",
+            'type'         => NotificationType::REPORT->value,
+            'related_id'   => $report->id,
+            'related_type' => Report::class,
+            'is_read'      => false,
+            'created_at'   => now(),
+            'updated_at'   => now(),
+        ])->toArray();
+
+        if (!empty($adminNotifs)) {
+            Notification::insert($adminNotifs);
         }
 
         return back()->with('success', 'Laporan produk berhasil dikirim. Admin BUMDes akan segera meninjau.');
@@ -167,17 +172,22 @@ class ReportController extends Controller
             'appealed_at' => now(),
         ]);
 
-        // Notifikasi ke seluruh Admin BUMDes
-        $admins = User::where('role', UserRole::ADMIN)->get();
-        foreach ($admins as $admin) {
-            Notification::create([
-                'user_id' => $admin->id,
-                'title' => 'Pengajuan Banding Laporan',
-                'message' => "{$user->name} mengajukan banding untuk laporan #{$report->id}.",
-                'type' => NotificationType::REPORT,
-                'related_id' => $report->id,
-                'related_type' => Report::class,
-            ]);
+        // Notifikasi ke seluruh Admin BUMDes (batch insert)
+        $admins = User::where('role', UserRole::ADMIN)->pluck('id');
+        $adminNotifs = $admins->map(fn ($adminId) => [
+            'user_id'      => $adminId,
+            'title'        => 'Pengajuan Banding Laporan',
+            'message'      => "{$user->name} mengajukan banding untuk laporan #{$report->id}.",
+            'type'         => NotificationType::REPORT->value,
+            'related_id'   => $report->id,
+            'related_type' => Report::class,
+            'is_read'      => false,
+            'created_at'   => now(),
+            'updated_at'   => now(),
+        ])->toArray();
+
+        if (!empty($adminNotifs)) {
+            Notification::insert($adminNotifs);
         }
 
         return back()->with('success', 'Pengajuan banding Anda berhasil dikirim dan akan segera ditinjau oleh Admin BUMDes.');
@@ -237,17 +247,22 @@ class ReportController extends Controller
             'status' => ReportStatus::PENDING,
         ]);
 
-        // Notifikasi ke Admin
-        $admins = User::where('role', UserRole::ADMIN)->get();
-        foreach ($admins as $admin) {
-            Notification::create([
-                'user_id' => $admin->id,
-                'title' => 'Laporan Akun Pengguna Baru',
-                'message' => "{$currentUser->name} melaporkan akun {$user->name} dengan alasan: {$report->reason->label()}.",
-                'type' => NotificationType::REPORT,
-                'related_id' => $report->id,
-                'related_type' => Report::class,
-            ]);
+        // Notifikasi ke Admin (batch insert)
+        $admins = User::where('role', UserRole::ADMIN)->pluck('id');
+        $adminNotifs = $admins->map(fn ($adminId) => [
+            'user_id'      => $adminId,
+            'title'        => 'Laporan Akun Pengguna Baru',
+            'message'      => "{$currentUser->name} melaporkan akun {$user->name} dengan alasan: {$report->reason->label()}.",
+            'type'         => NotificationType::REPORT->value,
+            'related_id'   => $report->id,
+            'related_type' => Report::class,
+            'is_read'      => false,
+            'created_at'   => now(),
+            'updated_at'   => now(),
+        ])->toArray();
+
+        if (!empty($adminNotifs)) {
+            Notification::insert($adminNotifs);
         }
 
         return back()->with('success', 'Laporan akun pengguna berhasil dikirim. Tim pengawas BUMDes akan memeriksa.');

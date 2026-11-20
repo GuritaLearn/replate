@@ -104,20 +104,6 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function admin()
-    {
-        $stats = [
-            'totalProducts' => Product::count(),
-            'activeProducts' => Product::where('status', ProductStatus::ACTIVE)->count(),
-            'totalTransactions' => Transaction::count(),
-            'totalUsers' => User::where('role', '!=', UserRole::ADMIN)->count(),
-        ];
-
-        return Inertia::render('Admin/Dashboard', [
-            'stats' => $stats,
-        ]);
-    }
-
     public function partner(Request $request)
     {
         $user = $request->user();

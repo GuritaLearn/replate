@@ -190,20 +190,11 @@ class ProductController extends Controller
         $timeoutStage1At = Product::calculateTimeoutStage1($validated['condition']);
 
         // Estimasi berat otomatis jika kosong/0
-        $weightGrams = (int) ($validated['weight_grams'] ?? 0);
-        if ($weightGrams <= 0) {
-            $qty = (int) $validated['quantity'];
-            $weightGrams = match ($validated['unit']) {
-                'kg' => $qty * 1000,
-                'gram' => $qty,
-                'liter' => $qty * 1000,
-                'porsi' => $qty * 350,
-                'kotak', 'bungkus' => $qty * 400,
-                'ikat' => $qty * 300,
-                'pcs' => $qty * 150,
-                default => $qty * 300,
-            };
-        }
+        $weightGrams = $this->estimateWeightGrams(
+            (int) ($validated['weight_grams'] ?? 0),
+            (int) $validated['quantity'],
+            $validated['unit']
+        );
 
         // Simpan produk
         $product = Product::create([
@@ -305,20 +296,11 @@ class ProductController extends Controller
         }
 
         // Estimasi berat otomatis jika kosong/0
-        $weightGrams = (int) ($validated['weight_grams'] ?? 0);
-        if ($weightGrams <= 0) {
-            $qty = (int) $validated['quantity'];
-            $weightGrams = match ($validated['unit']) {
-                'kg' => $qty * 1000,
-                'gram' => $qty,
-                'liter' => $qty * 1000,
-                'porsi' => $qty * 350,
-                'kotak', 'bungkus' => $qty * 400,
-                'ikat' => $qty * 300,
-                'pcs' => $qty * 150,
-                default => $qty * 300,
-            };
-        }
+        $weightGrams = $this->estimateWeightGrams(
+            (int) ($validated['weight_grams'] ?? 0),
+            (int) $validated['quantity'],
+            $validated['unit']
+        );
         $validated['weight_grams'] = $weightGrams;
 
         // Update foto jika ada yang baru
@@ -444,6 +426,28 @@ class ProductController extends Controller
                 'totalDonation' => $badgeData['user_stats']['donation_count'],
             ],
         ]);
+    }
+
+    /**
+     * Estimasi berat otomatis berdasarkan kuantitas dan satuan.
+     * Dipanggil di store() dan update() untuk menghindari duplikasi logika.
+     */
+    protected function estimateWeightGrams(int $rawGrams, int $qty, string $unit): int
+    {
+        if ($rawGrams > 0) {
+            return $rawGrams;
+        }
+
+        return match ($unit) {
+            'kg'               => $qty * 1000,
+            'gram'             => $qty,
+            'liter'            => $qty * 1000,
+            'porsi'            => $qty * 350,
+            'kotak', 'bungkus' => $qty * 400,
+            'ikat'             => $qty * 300,
+            'pcs'              => $qty * 150,
+            default            => $qty * 300,
+        };
     }
 
     /**

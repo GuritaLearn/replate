@@ -140,56 +140,69 @@ class ImpactAnalyticsService
 
     /**
      * Ambil Leaderboard Warga Penyelamat Pangan Teraktif
+     * Menggunakan single aggregated query per user melalui DB-level GROUP BY
      */
     public function getLeaderboard(int $limit = 10): array
     {
-        // Ambil ranking user berdasarkan total berat sampah makanan yang diselamatkan (sebagai penjual/pemberi atau pembeli)
+        // Ambil semua user aktif sekaligus dengan statistik via subquery agregasi
         $users = User::whereIn('role', [UserRole::USER, UserRole::VERIFIED_SELLER])
             ->where('is_blacklisted', false)
-            ->get()
-            ->map(function (User $user) {
-                $weightSavedGrams = Transaction::where('transactions.status', TransactionStatus::COMPLETED)
-                    ->where(function ($q) use ($user) {
-                        $q->where('transactions.buyer_id', $user->id)
-                          ->orWhere('transactions.seller_id', $user->id);
-                    })
-                    ->join('products', 'transactions.product_id', '=', 'products.id')
-                    ->sum('products.weight_grams');
+            ->get();
 
-                $completedTxCount = Transaction::where('status', TransactionStatus::COMPLETED)
-                    ->where(function ($q) use ($user) {
-                        $q->where('buyer_id', $user->id)
-                          ->orWhere('seller_id', $user->id);
-                    })
-                    ->count();
+        // Ambil aggregasi berat & jumlah transaksi dalam 2 query saja (bukan N+1)
+        $weightData = \Illuminate\Support\Facades\DB::table('transactions')
+            ->join('products', 'transactions.product_id', '=', 'products.id')
+            ->where('transactions.status', TransactionStatus::COMPLETED->value)
+            ->select(
+                \Illuminate\Support\Facades\DB::raw('CASE WHEN transactions.buyer_id IS NOT NULL THEN transactions.buyer_id END as uid_buyer'),
+                \Illuminate\Support\Facades\DB::raw('CASE WHEN transactions.seller_id IS NOT NULL THEN transactions.seller_id END as uid_seller'),
+                'transactions.buyer_id',
+                'transactions.seller_id',
+                'products.weight_grams',
+                'transactions.id as tx_id'
+            )
+            ->get();
 
-                $weightKg = round($weightSavedGrams / 1000, 1);
-                $co2Kg = round($weightKg * 2.5, 1);
+        // Hitung per user dari data mentah (PHP aggregation, hanya 1 query DB)
+        $statsMap = [];
+        foreach ($weightData as $row) {
+            foreach ([$row->buyer_id, $row->seller_id] as $uid) {
+                if (!$uid) continue;
+                if (!isset($statsMap[$uid])) {
+                    $statsMap[$uid] = ['weight_grams' => 0, 'tx_count' => 0, 'tx_ids' => []];
+                }
+                if (!in_array($row->tx_id, $statsMap[$uid]['tx_ids'])) {
+                    $statsMap[$uid]['tx_ids'][] = $row->tx_id;
+                    $statsMap[$uid]['tx_count']++;
+                }
+                $statsMap[$uid]['weight_grams'] += (int) $row->weight_grams;
+            }
+        }
 
-                return [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'desa' => $user->desa ?? 'Desa Replate',
-                    'kecamatan' => $user->kecamatan ?? '-',
-                    'role' => $user->role instanceof \BackedEnum ? $user->role->value : $user->role,
-                    'points' => (int) ($user->points ?? 0),
-                    'weight_saved_kg' => $weightKg,
-                    'co2_saved_kg' => $co2Kg,
-                    'completed_tx' => $completedTxCount,
-                    'level_title' => $this->getUserLevelTitle($weightKg),
-                ];
-            })
-            // Urutkan berdasarkan berat terselamatkan, lalu poin
-            ->sortByDesc(fn ($u) => ($u['weight_saved_kg'] * 100) + $u['points'])
-            ->values();
+        $ranked = $users->map(function (User $user) use ($statsMap) {
+            $stats = $statsMap[$user->id] ?? ['weight_grams' => 0, 'tx_count' => 0];
+            $weightKg = round($stats['weight_grams'] / 1000, 1);
+            $co2Kg = round($weightKg * 2.5, 1);
 
-        // Tambahkan nomor ranking
-        $rankedUsers = $users->take($limit)->map(function ($item, $index) {
-            $item['rank'] = $index + 1;
-            return $item;
-        })->toArray();
+            return [
+                'id'              => $user->id,
+                'name'            => $user->name,
+                'desa'            => $user->desa ?? 'Desa Replate',
+                'kecamatan'       => $user->kecamatan ?? '-',
+                'role'            => $user->role instanceof \BackedEnum ? $user->role->value : $user->role,
+                'points'          => (int) ($user->points ?? 0),
+                'weight_saved_kg' => $weightKg,
+                'co2_saved_kg'    => $co2Kg,
+                'completed_tx'    => $stats['tx_count'],
+                'level_title'     => $this->getUserLevelTitle($weightKg),
+            ];
+        })
+        ->sortByDesc(fn ($u) => ($u['weight_saved_kg'] * 100) + $u['points'])
+        ->values();
 
-        return $rankedUsers;
+        return $ranked->take($limit)
+            ->map(fn ($item, $index) => array_merge($item, ['rank' => $index + 1]))
+            ->toArray();
     }
 
     /**
