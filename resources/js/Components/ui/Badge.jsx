@@ -1,5 +1,5 @@
 /**
- * Badge — Modern, high-craft badges with subtle border and optional dot indicators.
+ * Badge: Modern, high-craft badges with subtle border and optional dot indicators.
  * Clean, non-AI styling (inspired by Linear, Stripe, and modern GovTech).
  */
 

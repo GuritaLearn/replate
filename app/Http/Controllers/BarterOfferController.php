@@ -171,59 +171,70 @@ class BarterOfferController extends Controller
             return back()->with('error', 'Tawaran sudah diproses.');
         }
 
-        $product = $offer->product;
-        $barterQty = max(1, (int) ($offer->quantity ?? 1));
+        try {
+            $transaction = \Illuminate\Support\Facades\DB::transaction(function () use ($offer, $user) {
+                $lockedOffer = BarterOffer::where('id', $offer->id)->lockForUpdate()->firstOrFail();
+                $lockedProduct = Product::where('id', $lockedOffer->product_id)->lockForUpdate()->firstOrFail();
 
-        // Cek sisa stok yang tersedia (dikurangi transaksi pending/confirmed)
-        $reservedQty = (int) Transaction::where('product_id', $product->id)
-            ->whereIn('status', [TransactionStatus::PENDING, TransactionStatus::CONFIRMED])
-            ->sum('quantity');
+                $barterQty = max(1, (int) ($lockedOffer->quantity ?? 1));
 
-        $availableQty = max(0, (int) ($product->quantity ?? 1) - $reservedQty);
+                // Cek sisa stok yang tersedia (dikurangi transaksi pending/confirmed) dengan lock
+                $reservedQty = (int) Transaction::where('product_id', $lockedProduct->id)
+                    ->whereIn('status', [TransactionStatus::PENDING, TransactionStatus::CONFIRMED])
+                    ->lockForUpdate()
+                    ->sum('quantity');
 
-        if ($barterQty > $availableQty) {
-            return back()->with('error', "Sisa stok tersedia ({$availableQty} {$product->unit}) tidak mencukupi untuk memenuhi barter ini.");
-        }
+                $availableQty = max(0, (int) ($lockedProduct->quantity ?? 1) - $reservedQty);
 
-        // Setujui tawaran ini
-        $offer->update(['status' => BarterOfferStatus::ACCEPTED]);
+                if ($barterQty > $availableQty) {
+                    throw new \RuntimeException("Sisa stok tersedia ({$availableQty} {$lockedProduct->unit}) tidak mencukupi untuk memenuhi barter ini.");
+                }
 
-        // Buat transaksi barter (status CONFIRMED, stok akan resmi dikurangi saat barang diterima di complete())
-        $transaction = Transaction::create([
-            'product_id' => $offer->product_id,
-            'buyer_id' => $offer->offerer_id,
-            'seller_id' => $user->id,
-            'type' => TransactionType::BARTER,
-            'status' => TransactionStatus::CONFIRMED,
-            'quantity' => $barterQty,
-            'notes' => "Jumlah barter: {$barterQty} {$product->unit}",
-            'barter_notes' => $offer->offer_description,
-        ]);
+                // Setujui tawaran ini
+                $lockedOffer->update(['status' => BarterOfferStatus::ACCEPTED]);
 
-        // Hitung sisa stok tersedia setelah transaksi barter ini disetujui
-        $remainingAvailable = $availableQty - $barterQty;
+                // Buat transaksi barter (status CONFIRMED, stok akan resmi dikurangi saat barang diterima di complete())
+                $tx = Transaction::create([
+                    'product_id' => $lockedOffer->product_id,
+                    'buyer_id' => $lockedOffer->offerer_id,
+                    'seller_id' => $user->id,
+                    'type' => TransactionType::BARTER,
+                    'status' => TransactionStatus::CONFIRMED,
+                    'quantity' => $barterQty,
+                    'notes' => "Jumlah barter: {$barterQty} {$lockedProduct->unit}",
+                    'barter_notes' => $lockedOffer->offer_description,
+                ]);
 
-        if ($remainingAvailable <= 0) {
-            // Tolak semua tawaran pending lain jika stok habis tereservasi
-            BarterOffer::where('product_id', $offer->product_id)
-                ->where('id', '!=', $offer->id)
-                ->where('status', BarterOfferStatus::PENDING)
-                ->update(['status' => BarterOfferStatus::REJECTED]);
-        } else {
-            // Tolak tawaran pending lain yang meminta jumlah melebihi sisa stok
-            BarterOffer::where('product_id', $offer->product_id)
-                ->where('id', '!=', $offer->id)
-                ->where('status', BarterOfferStatus::PENDING)
-                ->where('quantity', '>', $remainingAvailable)
-                ->update(['status' => BarterOfferStatus::REJECTED]);
-        }
+                // Hitung sisa stok tersedia setelah transaksi barter ini disetujui
+                $remainingAvailable = $availableQty - $barterQty;
 
-        // Unpause timer produk karena negosiasi barter telah disepakati
-        if ($product->timer_paused) {
-            $product->update([
-                'timer_paused' => false,
-                'timer_paused_at' => null,
-            ]);
+                if ($remainingAvailable <= 0) {
+                    // Tolak semua tawaran pending lain jika stok habis tereservasi
+                    BarterOffer::where('product_id', $lockedOffer->product_id)
+                        ->where('id', '!=', $lockedOffer->id)
+                        ->where('status', BarterOfferStatus::PENDING)
+                        ->update(['status' => BarterOfferStatus::REJECTED]);
+                } else {
+                    // Tolak tawaran pending lain yang meminta jumlah melebihi sisa stok
+                    BarterOffer::where('product_id', $lockedOffer->product_id)
+                        ->where('id', '!=', $lockedOffer->id)
+                        ->where('status', BarterOfferStatus::PENDING)
+                        ->where('quantity', '>', $remainingAvailable)
+                        ->update(['status' => BarterOfferStatus::REJECTED]);
+                }
+
+                // Unpause timer produk karena negosiasi barter telah disepakati
+                if ($lockedProduct->timer_paused) {
+                    $lockedProduct->update([
+                        'timer_paused' => false,
+                        'timer_paused_at' => null,
+                    ]);
+                }
+
+                return $tx;
+            });
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
         // Notifikasi ke pembarter

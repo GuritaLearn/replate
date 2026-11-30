@@ -47,7 +47,7 @@ export default function Apply({ existing }) {
 
     return (
         <AppLayout>
-            <Head title="Verifikasi Penjual Olahan — Replate" />
+            <Head title="Verifikasi Penjual Olahan | Replate" />
 
             <div className="max-w-2xl mx-auto space-y-6">
                 <div>
@@ -77,43 +77,43 @@ export default function Apply({ existing }) {
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                        <div className="bg-white/80 backdrop-blur-xs p-3 rounded-xl border border-emerald-200/70 space-y-1">
-                            <p className="font-bold text-emerald-900 flex items-center gap-1.5">
-                                <CheckCircle2 size={14} className="text-emerald-600 flex-shrink-0" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="bg-white p-3.5 rounded-xl border border-emerald-100 shadow-2xs space-y-1">
+                            <p className="font-bold text-gray-900 flex items-center gap-1.5">
+                                <CheckCircle2 size={15} className="text-emerald-700 flex-shrink-0" />
                                 Izin Unggah Kategori Olahan
                             </p>
-                            <p className="text-emerald-800 text-[11px] leading-relaxed">
+                            <p className="text-gray-600 text-[11px] leading-relaxed">
                                 Membuka akses penuh menjual makanan matang siap santap, katering, kue, frozen food, dan pupuk kompos olahan.
                             </p>
                         </div>
 
-                        <div className="bg-white/80 backdrop-blur-xs p-3 rounded-xl border border-emerald-200/70 space-y-1">
-                            <p className="font-bold text-emerald-900 flex items-center gap-1.5">
-                                <CheckCircle2 size={14} className="text-emerald-600 flex-shrink-0" />
+                        <div className="bg-white p-3.5 rounded-xl border border-emerald-100 shadow-2xs space-y-1">
+                            <p className="font-bold text-gray-900 flex items-center gap-1.5">
+                                <CheckCircle2 size={15} className="text-emerald-700 flex-shrink-0" />
                                 Lencana "Verified Seller" Resmi
                             </p>
-                            <p className="text-emerald-800 text-[11px] leading-relaxed">
+                            <p className="text-gray-600 text-[11px] leading-relaxed">
                                 Menampilkan centang terverifikasi pada kartu marketplace, halaman produk, dan profil penjual Anda.
                             </p>
                         </div>
 
-                        <div className="bg-white/80 backdrop-blur-xs p-3 rounded-xl border border-emerald-200/70 space-y-1">
-                            <p className="font-bold text-emerald-900 flex items-center gap-1.5">
-                                <CheckCircle2 size={14} className="text-emerald-600 flex-shrink-0" />
+                        <div className="bg-white p-3.5 rounded-xl border border-emerald-100 shadow-2xs space-y-1">
+                            <p className="font-bold text-gray-900 flex items-center gap-1.5">
+                                <CheckCircle2 size={15} className="text-emerald-700 flex-shrink-0" />
                                 Tingkat Kepercayaan Pembeli
                             </p>
-                            <p className="text-emerald-800 text-[11px] leading-relaxed">
+                            <p className="text-gray-600 text-[11px] leading-relaxed">
                                 Pembeli lebih yakin bertransaksi karena tempat produksi telah tervalidasi izin usaha PIRT / surat desa.
                             </p>
                         </div>
 
-                        <div className="bg-white/80 backdrop-blur-xs p-3 rounded-xl border border-emerald-200/70 space-y-1">
-                            <p className="font-bold text-emerald-900 flex items-center gap-1.5">
-                                <CheckCircle2 size={14} className="text-emerald-600 flex-shrink-0" />
+                        <div className="bg-white p-3.5 rounded-xl border border-emerald-100 shadow-2xs space-y-1">
+                            <p className="font-bold text-gray-900 flex items-center gap-1.5">
+                                <CheckCircle2 size={15} className="text-emerald-700 flex-shrink-0" />
                                 Perlindungan & Dukungan BUMDes
                             </p>
-                            <p className="text-emerald-800 text-[11px] leading-relaxed">
+                            <p className="text-gray-600 text-[11px] leading-relaxed">
                                 Terdata sebagai mitra binaan pangan desa, mendapatkan bantuan promosi, dan prioritas sirkularitas pakan/kompos.
                             </p>
                         </div>

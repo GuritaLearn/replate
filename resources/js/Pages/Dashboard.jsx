@@ -101,7 +101,7 @@ export default function Dashboard({ stats, recentProducts, recentTransactions, i
                         Halo, {auth.user.name}!
                     </h1>
                     <p className="text-sm text-gray-400 mt-0.5">
-                        Selamat datang di Replate — mari kurangi food waste bersama.
+                        Selamat datang di Replate: mari kurangi food waste bersama.
                     </p>
                 </div>
 

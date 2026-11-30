@@ -17,6 +17,22 @@
     body {
         @apply bg-gray-50 text-gray-900;
     }
+
+    button,
+    a,
+    select,
+    summary,
+    [role="button"],
+    label[for] {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    input:disabled,
+    select:disabled,
+    [aria-disabled="true"] {
+        cursor: not-allowed;
+    }
 }
 
 /* ============================================================
@@ -46,8 +62,15 @@
    ANIMATIONS
    ============================================================ */
 @keyframes slide-in {
-    from { transform: translateX(100%); opacity: 0; }
-    to   { transform: translateX(0);    opacity: 1; }
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
 }
 
 .animate-slide-in {
@@ -55,17 +78,58 @@
 }
 
 @keyframes slideInRight {
-    from { transform: translateX(110%); opacity: 0; }
-    to   { transform: translateX(0);    opacity: 1; }
+    from {
+        transform: translateX(110%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
 }
 
 @keyframes fadeInUp {
-    from { transform: translateY(8px); opacity: 0; }
-    to   { transform: translateY(0);   opacity: 1; }
+    from {
+        transform: translateY(8px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
 }
 
 .animate-fade-in-up {
     animation: fadeInUp 0.25s ease-out;
+}
+
+@keyframes subtleFloat {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+.animate-subtle-float {
+    animation: subtleFloat 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .animate-subtle-float,
+    .animate-fade-in-up,
+    .animate-slide-in {
+        animation: none !important;
+        transition: none !important;
+        transform: none !important;
+    }
 }
 
 /* ============================================================
@@ -74,31 +138,20 @@
 
 /* Tombol primary — selalu rounded-xl */
 .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5
-           bg-green-600 text-white text-sm font-medium rounded-xl
-           hover:bg-green-700 active:scale-[0.98] transition-all
-           disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2;
 }
 
 .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5
-           bg-white text-gray-700 text-sm font-medium rounded-xl border border-gray-200
-           hover:bg-gray-50 active:scale-[0.98] transition-all
-           disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-gray-700 text-sm font-medium rounded-xl border border-gray-200 hover:bg-gray-50 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2;
 }
 
 .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5
-           bg-red-50 text-red-600 text-sm font-medium rounded-xl border border-red-200
-           hover:bg-red-100 active:scale-[0.98] transition-all;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-red-50 text-red-600 text-sm font-medium rounded-xl border border-red-200 hover:bg-red-100 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2;
 }
 
 /* Input field — konsisten di semua form */
 .input-field {
-    @apply w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm
-           bg-white text-gray-900 placeholder-gray-400
-           focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-400/20
-           transition;
+    @apply w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-white text-gray-900 placeholder-gray-400 focus:outline-none focus:border-green-400 focus:ring-2 focus:ring-green-400/20 transition;
 }
 
 /* Card container */
@@ -107,8 +160,7 @@
 }
 
 .card-hover {
-    @apply bg-white rounded-2xl border border-gray-100
-           hover:shadow-md hover:border-gray-200 transition-all;
+    @apply bg-white rounded-2xl border border-gray-100 hover:shadow-md hover:border-gray-200 transition-all;
 }
 
 /* ============================================================
@@ -148,7 +200,8 @@
     }
 
     /* Hindari potongan halaman pada tabel dan tanda tangan */
-    tr, .print-avoid-break {
+    tr,
+    .print-avoid-break {
         break-inside: avoid !important;
         page-break-inside: avoid !important;
     }

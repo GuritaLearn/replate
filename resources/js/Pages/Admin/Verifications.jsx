@@ -312,7 +312,7 @@ export default function Verifications({ verifications, statusCounts = {}, filter
 
     return (
         <AppLayout>
-            <Head title="Verifikasi Penjual — Admin" />
+            <Head title="Verifikasi Penjual | Admin" />
 
             {/* Reject modal */}
             {rejectTarget && (

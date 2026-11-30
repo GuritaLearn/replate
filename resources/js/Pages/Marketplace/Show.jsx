@@ -180,7 +180,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
 
     return (
         <Layout title={product.title}>
-            <Head title={`${product.title} — Marketplace Replate`} />
+            <Head title={`${product.title} | Marketplace Replate`} />
 
             {/* Custom Report Modal */}
             <Modal show={reportModal.show} onClose={() => !reportModal.submitting && setReportModal(prev => ({ ...prev, show: false }))} maxWidth="md">

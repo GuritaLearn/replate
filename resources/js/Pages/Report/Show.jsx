@@ -168,7 +168,7 @@ export default function Show({ report, isReportedUser, isReporter, isAdmin }) {
 
     return (
         <AppLayout>
-            <Head title={`Laporan #${report.id} — ${isAdmin ? 'Tinjauan Pengawas' : 'Detail Laporan'}`} />
+            <Head title={`Laporan #${report.id} | ${isAdmin ? 'Tinjauan Pengawas' : 'Detail Laporan'}`} />
 
             {/* Modal Preview Media */}
             <Modal show={Boolean(previewMedia)} onClose={() => setPreviewMedia(null)} maxWidth="2xl">
@@ -324,7 +324,7 @@ export default function Show({ report, isReportedUser, isReporter, isAdmin }) {
                         <div>
                             <h1 className="text-lg sm:text-xl font-bold text-gray-900">
                                 {isAdmin
-                                    ? `Tinjauan Laporan #${report.id} — ${isProductReport ? 'Produk Pangan' : 'Akun Pengguna'}`
+                                    ? `Tinjauan Laporan #${report.id}: ${isProductReport ? 'Produk Pangan' : 'Akun Pengguna'}`
                                     : isProductReport ? 'Laporan Produk' : 'Laporan Pengguna'}
                             </h1>
                             <p className="text-xs sm:text-sm text-gray-600 mt-1">

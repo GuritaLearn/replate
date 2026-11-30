@@ -26,16 +26,56 @@ class ProductController extends Controller
         protected ImageService $imageService
     ) {}
     /**
-     * Marketplace — tampilkan semua produk aktif
+     * Marketplace — tampilkan produk berbasis desa setempat (hyperlocal)
      */
     public function index(Request $request)
     {
+        $user = $request->user();
+        $userVillage = $user?->desa;
+
+        // Ambil daftar semua desa unik yang memiliki produk aktif
+        $availableVillages = Product::whereIn('status', [
+                ProductStatus::ACTIVE,
+                ProductStatus::TIMEOUT_STAGE_1,
+                ProductStatus::TIMEOUT_STAGE_2,
+            ])
+            ->whereNotNull('desa')
+            ->where('desa', '!=', '')
+            ->select('desa', 'kecamatan')
+            ->distinct()
+            ->orderBy('desa')
+            ->get();
+
+        // Tentukan desa yang sedang ditampilkan:
+        // 1. Parameter eksplisit di request ?desa=... (bisa nama desa atau 'all')
+        // 2. Default desa user yang sedang login (jika ada dan tidak memilih filter kecamatan lain)
+        // 3. Fallback jika tidak ada pilihan: biarkan semua atau desa user
+        $selectedVillage = $request->input('desa');
+        $selectedKecamatan = $request->input('kecamatan');
+        $currentVillage = null;
+
+        if ($selectedVillage !== null && $selectedVillage !== '') {
+            $currentVillage = $selectedVillage;
+        } elseif ($selectedKecamatan) {
+            // Jika user memfilter kecamatan tapi belum memilih desa, jangan paksa kunci ke desa user jika kecamatannya beda
+            $currentVillage = 'all';
+        } elseif ($userVillage) {
+            $currentVillage = $userVillage;
+        } else {
+            $currentVillage = 'all';
+        }
+
         $query = Product::with('user')
             ->whereIn('status', [
                 ProductStatus::ACTIVE,
                 ProductStatus::TIMEOUT_STAGE_1,
                 ProductStatus::TIMEOUT_STAGE_2,
             ]);
+
+        // Kunci produk ke desa setempat (kecuali 'all' atau kosong)
+        if ($currentVillage && $currentVillage !== 'all') {
+            $query->where('desa', $currentVillage);
+        }
 
         // Filter berdasarkan kategori
         if ($request->filled('category')) {
@@ -87,8 +127,12 @@ class ProductController extends Controller
 
         return Inertia::render('Marketplace/Index', [
             'products'            => $products,
-            'filters'             => $request->only(['category', 'condition', 'mode', 'kecamatan', 'search', 'sort']),
+            'filters'             => $request->only(['category', 'condition', 'mode', 'kecamatan', 'search', 'sort', 'desa']),
             'availableKecamatan'  => $availableKecamatan,
+            'availableVillages'   => $availableVillages,
+            'currentVillage'      => $currentVillage,
+            'userVillage'         => $userVillage,
+            'isUserVillage'       => $userVillage && ($currentVillage === $userVillage),
         ]);
     }
 

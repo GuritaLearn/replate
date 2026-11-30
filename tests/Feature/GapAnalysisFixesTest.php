@@ -267,7 +267,7 @@ class GapAnalysisFixesTest extends TestCase
         ]);
 
         $response = $this->actingAs($buyer)
-            ->get("/seller/{$seller->id}");
+            ->get(route('user.profile', $seller->id));
 
         $response->assertOk();
         $response->assertInertia(fn ($page) => $page

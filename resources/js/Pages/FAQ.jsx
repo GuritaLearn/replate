@@ -32,7 +32,7 @@ const faqData = [
         items: [
             {
                 question: 'Apa itu Replate?',
-                answer: 'Replate adalah platform digital sirkular pangan desa yang menghubungkan warga, warung, petani, dan UMKM penghasil surplus makanan dengan pihak yang membutuhkan — melalui jual-beli berdiskon, barter hasil bumi, donasi gratis, dan pengalihan ke mitra peternak & kompos.',
+                answer: 'Replate adalah platform digital sirkular pangan desa yang menghubungkan warga, warung, petani, dan UMKM penghasil surplus makanan dengan pihak yang membutuhkan: melalui jual-beli berdiskon, barter hasil bumi, donasi gratis, dan pengalihan ke mitra peternak & kompos.',
             },
             {
                 question: 'Siapa saja yang bisa menggunakan Replate?',
@@ -138,7 +138,7 @@ const faqData = [
         items: [
             {
                 question: 'Siapa saja yang bisa mendaftar sebagai Mitra Pengolah di Replate?',
-                answer: 'Ada tiga jenis mitra yang bisa bergabung: (1) Peternak — pemilik kandang sapi, kambing, ayam, atau bebek yang membutuhkan suplai pakan rutin; (2) Pembudidaya Maggot BSF — yang memanfaatkan sisa organik untuk pakan larva; (3) Pengelola Kompos Desa — kelompok tani atau individu yang mengolah limbah organik menjadi pupuk kompos.',
+                answer: 'Ada tiga jenis mitra yang bisa bergabung: (1) Peternak: pemilik kandang sapi, kambing, ayam, atau bebek yang membutuhkan suplai pakan rutin; (2) Pembudidaya Maggot BSF: yang memanfaatkan sisa organik untuk pakan larva; (3) Pengelola Kompos Desa: kelompok tani atau individu yang mengolah limbah organik menjadi pupuk kompos.',
             },
             {
                 question: 'Bagaimana cara mendaftar sebagai Mitra Pengolah?',
@@ -218,7 +218,7 @@ const faqData = [
 export default function FAQ() {
     return (
         <NavbarLayout>
-            <Head title="FAQ & Pusat Bantuan — Replate" />
+            <Head title="FAQ & Pusat Bantuan | Replate" />
 
             <div className="w-full max-w-4xl mx-auto space-y-8 py-2 sm:py-4">
                 <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 md:p-10 shadow-xs">

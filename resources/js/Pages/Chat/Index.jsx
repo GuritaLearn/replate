@@ -15,7 +15,7 @@ export default function Index({ conversations: initialConversations }) {
     const { auth } = usePage().props;
     const [conversations, setConversations] = useState(initialConversations);
 
-    // Dengarkan pesan baru via Echo — update unread count & preview secara real-time
+    // Dengarkan pesan baru via Echo: update unread count & preview secara real-time
     useEffect(() => {
         if (!auth?.user?.id) return;
 

@@ -179,7 +179,7 @@ export default function Index({
 
     return (
         <AppLayout>
-            <Head title="RePoin & Lencana — Replate" />
+            <Head title="RePoin & Lencana | Replate" />
 
             <div className="max-w-4xl mx-auto space-y-5">
                 {/* Top Page Header */}

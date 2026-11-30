@@ -120,7 +120,7 @@ export default function Users({ users, filters = {}, roleCounts = {} }) {
 
     return (
         <AppLayout>
-            <Head title="Kelola Pengguna — Admin" />
+            <Head title="Kelola Pengguna | Admin" />
 
             <div className="max-w-6xl mx-auto space-y-6">
 
@@ -297,7 +297,7 @@ export default function Users({ users, filters = {}, roleCounts = {} }) {
                                                         <span className="text-[10px] font-bold bg-red-100 text-red-600 border border-red-200 px-1.5 py-0.5 rounded">Ditangguhkan</span>
                                                     )}
                                                 </p>
-                                                <p className="text-xs text-gray-500 truncate">{u.desa || '—'}</p>
+                                                <p className="text-xs text-gray-500 truncate">{u.desa || '-'}</p>
                                             </div>
                                         </div>
 
@@ -322,7 +322,7 @@ export default function Users({ users, filters = {}, roleCounts = {} }) {
                                                     <AlertTriangle size={12} /> {reports}x
                                                 </span>
                                             ) : (
-                                                <span className="text-xs text-gray-400">—</span>
+                                                <span className="text-xs text-gray-400">-</span>
                                             )}
                                         </div>
 

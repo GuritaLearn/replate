@@ -2,7 +2,7 @@ import { useState } from 'react';
 import InputError from '@/Components/InputError';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, LogIn } from 'lucide-react';
 
 export default function Login({ status, canResetPassword }) {
     const [showPassword, setShowPassword] = useState(false);
@@ -21,44 +21,74 @@ export default function Login({ status, canResetPassword }) {
 
     return (
         <GuestLayout>
-            <Head title="Masuk" />
+            <Head title="Masuk Akun Warga | Replate" />
 
             <div className="mb-8">
-                <h2 className="text-2xl font-bold text-gray-900">Masuk ke Replate</h2>
-                <p className="text-sm text-gray-500 mt-1">Selamat datang kembali</p>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+                    Masuk Akun Warga
+                </h2>
+                <p className="text-sm text-gray-500 mt-2">
+                    Lanjutkan aksi penyelamatan pangan dan kelola transaksi di desamu.
+                </p>
             </div>
 
             {status && (
-                <div className="mb-4 text-sm font-medium text-green-600 bg-green-50 p-3 rounded-xl">
+                <div className="mb-6 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium rounded-xl">
                     {status}
                 </div>
             )}
 
             <form onSubmit={submit} className="space-y-4">
+                {/* Field Email */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
-                    <input
-                        type="email"
-                        value={data.email}
-                        onChange={(e) => setData('email', e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400"
-                        placeholder="email@contoh.com"
-                        autoComplete="username"
-                        autoFocus
-                    />
+                    <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">
+                        Alamat Email
+                    </label>
+                    <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                            <Mail size={17} />
+                        </div>
+                        <input
+                            type="email"
+                            value={data.email}
+                            onChange={(e) => setData('email', e.target.value)}
+                            className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-400"
+                            placeholder="nama@email.com"
+                            autoComplete="username"
+                            autoFocus
+                            required
+                        />
+                    </div>
                     <InputError message={errors.email} className="mt-1" />
                 </div>
 
+                {/* Field Password */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
+                    <div className="flex items-center justify-between mb-1.5">
+                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                            Kata Sandi
+                        </label>
+                        {canResetPassword && (
+                            <Link
+                                href={route('password.request')}
+                                className="text-xs font-semibold text-emerald-700 hover:underline"
+                            >
+                                Lupa kata sandi?
+                            </Link>
+                        )}
+                    </div>
                     <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                            <Lock size={17} />
+                        </div>
                         <input
                             type={showPassword ? 'text' : 'password'}
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
-                            className="w-full border border-gray-200 rounded-xl px-4 py-2.5 pr-11 text-sm focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400"
+                            className="w-full pl-10 pr-11 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-400"
                             placeholder="••••••••"
                             autoComplete="current-password"
+                            required
                         />
                         <button
                             type="button"
@@ -67,58 +97,50 @@ export default function Login({ status, canResetPassword }) {
                             title={showPassword ? 'Sembunyikan password' : 'Lihat password'}
                             aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
                         >
-                            {showPassword ? (
-                                <EyeOff className="w-5 h-5" />
-                            ) : (
-                                <Eye className="w-5 h-5" />
-                            )}
+                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                         </button>
                     </div>
                     <InputError message={errors.password} className="mt-1" />
                 </div>
 
-                <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 cursor-pointer">
+                {/* Remember Me */}
+                <div className="pt-1">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
                         <input
                             type="checkbox"
                             checked={data.remember}
                             onChange={(e) => setData('remember', e.target.checked)}
-                            className="w-4 h-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
+                            className="w-4 h-4 rounded border-gray-300 text-emerald-700 focus:ring-emerald-600 cursor-pointer"
                         />
-                        <span className="text-sm text-gray-600">Ingat saya</span>
+                        <span className="text-sm text-gray-600">Ingat sesi saya di perangkat ini</span>
                     </label>
-
-                    {canResetPassword && (
-                        <Link href={route('password.request')} className="text-sm text-green-600 hover:text-green-700">
-                            Lupa password?
-                        </Link>
-                    )}
                 </div>
 
+                {/* Tombol Submit */}
                 <button
                     type="submit"
                     disabled={processing}
-                    className="w-full py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition disabled:opacity-50"
+                    className="w-full mt-2 py-3 bg-emerald-700 text-white font-bold rounded-xl hover:bg-emerald-800 transition active:scale-[0.98] shadow-xs disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                    {processing ? 'Memproses...' : 'Masuk'}
+                    <LogIn size={18} />
+                    <span>{processing ? 'Memverifikasi...' : 'Masuk ke Akun'}</span>
                 </button>
 
-                {/* Google SSO disembunyikan sementara untuk testing/demo lokal */}
-                {/*
-                <div className="relative my-4">
+                {/* Divider Google SSO */}
+                <div className="relative my-6">
                     <div className="absolute inset-0 flex items-center">
                         <div className="w-full border-t border-gray-200" />
                     </div>
                     <div className="relative flex justify-center text-xs uppercase">
                         <span className="bg-white px-3 text-gray-400 font-medium tracking-wider">
-                            Atau
+                            Atau masuk lebih cepat
                         </span>
                     </div>
                 </div>
 
                 <a
                     href={route('auth.google')}
-                    className="w-full flex items-center justify-center gap-3 py-2.5 px-4 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition shadow-sm"
+                    className="w-full flex items-center justify-center gap-3 py-2.5 px-4 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition shadow-xs"
                 >
                     <svg className="w-5 h-5" viewBox="0 0 24 24">
                         <path
@@ -138,13 +160,13 @@ export default function Login({ status, canResetPassword }) {
                             d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                         />
                     </svg>
-                    <span>Masuk dengan Google</span>
+                    <span>Masuk dengan Akun Google</span>
                 </a>
-                */}
 
-                <p className="text-center text-sm text-gray-500 pt-2">
-                    Belum punya akun?{' '}
-                    <Link href="/register" className="text-green-600 font-medium hover:text-green-700">
+                {/* Link ke Registrasi */}
+                <p className="text-center text-sm text-gray-500 pt-4">
+                    Belum punya akun warga?{' '}
+                    <Link href="/register" className="text-emerald-700 font-bold hover:underline">
                         Daftar sekarang
                     </Link>
                 </p>

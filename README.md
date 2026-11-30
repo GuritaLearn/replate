@@ -1,21 +1,31 @@
-# Replate
+# 🍱 Replate
 
-## Overview
-Replate connects everyday consumers, businesses/UMKM, and partner organizations (food banks, animal feed producers, compost facilities) to redistribute surplus food before it spoils.
+Platform redistribusi pangan berbasis komunitas untuk menyelamatkan surplus pangan sebelum terbuang sia-sia — menghubungkan warga, UMKM, dan mitra pengolah (kompos, pakan ternak, bank pangan) di tingkat desa.
 
-## Key Features
+---
 
-*   **Flexible Transaction Modes**
-    *   **Sale (Jual):** Buy discounted surplus food with partial quantity purchases.
-    *   **Barter:** Exchange goods with an automatic freshness timer pause during negotiations.
-    *   **Donation (Donasi):** Free claiming of surplus food for those in need.
-*   **Smart Lifecycle & Categorization**
-    *   Products categorized by condition: *Ready-to-eat*, *Perlu Diolah* (Needs Processing), or *Pakan/Kompos* (Feed/Compost).
-    *   Automated timeout jobs (`products:process-timeout`) reroute near-expiry items to partners for composting or animal feed.
-*   **Roles & Permissions**
-    *   Multi-tier access for regular Users, Verified UMKM sellers, Mitra/Partners, and Admins.
-*   **Gamification & Rewards**
-    *   **RePoin:** A reward system incentivizing users who save and donate food.
-*   **Safety & Disputes**
-    *   Built-in dispute system for handling expired or spoiled items upon delivery.
-=======
+## Fitur
+
+- **Mode Transaksi Fleksibel** — Jual, Barter, dan Donasi dalam satu platform
+- **Smart Lifecycle Produk** — Produk otomatis turun harga → jalur donasi → dialihkan ke mitra kompos/pakan
+- **Sistem Peran Bertingkat** — User, Verified Seller, Mitra/Partner, Admin BUMDes
+- **RePoin & Gamifikasi** — Poin reward untuk mendorong penyelamatan dan donasi pangan
+- **Sistem Dispute** — Penanganan barang basi/rusak dengan tiket drop-off otomatis ke BUMDes
+- **Chat Real-time** — Komunikasi langsung antara pembeli dan penjual via WebSocket
+- **Verifikasi Penjual** — Proses KYC untuk penjual produk olahan (UMKM terverifikasi)
+- **Google SSO** — Login cepat dengan akun Google
+- **Dashboard Impact** — Statistik dampak lingkungan (CO₂, berat terselamatkan, porsi makan)
+
+---
+
+## Tech Stack
+
+| Layer | Teknologi |
+| :--- | :--- |
+| Backend | Laravel 11, PHP 8.3+ |
+| Frontend | React 18 (JSX), Inertia.js v2 |
+| Styling | TailwindCSS v3 |
+| Build Tool | Vite |
+| WebSocket | Laravel Reverb |
+| Auth | Laravel Breeze + Socialite (Google SSO) |
+| Database | SQLite (dev) / MySQL (production) |

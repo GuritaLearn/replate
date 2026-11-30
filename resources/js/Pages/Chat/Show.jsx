@@ -23,7 +23,7 @@ export default function Show({ partner, product, messages: initialMessages }) {
     const { auth } = usePage().props;
     const bottomRef = useRef(null);
 
-    // State lokal untuk messages — bisa diupdate tanpa reload halaman
+    // State lokal untuk messages: bisa diupdate tanpa reload halaman
     const [messages, setMessages] = useState(initialMessages);
     const [body, setBody] = useState('');
     const [sending, setSending] = useState(false);
@@ -93,7 +93,7 @@ export default function Show({ partner, product, messages: initialMessages }) {
         }
     }
 
-    // Kirim pesan via axios (AJAX) — tidak reload halaman
+    // Kirim pesan via axios (AJAX): tidak reload halaman
     async function handleSubmit(e) {
         e.preventDefault();
         if (!body.trim() || sending) return;
@@ -148,7 +148,7 @@ export default function Show({ partner, product, messages: initialMessages }) {
 
     return (
         <AppLayout>
-            <Head title={`Chat — ${partner.name}`} />
+            <Head title={`Chat | ${partner.name}`} />
             <div className="max-w-2xl mx-auto flex flex-col" style={{ height: 'calc(100vh - 120px)' }}>
                 {/* Header */}
                 <div className="bg-white rounded-t-xl border border-gray-100 p-4 flex items-center gap-3 flex-shrink-0">

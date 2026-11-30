@@ -121,7 +121,7 @@ export default function Reports({ reports = [] }) {
 
     return (
         <AppLayout>
-            <Head title="Moderasi & Laporan — Admin Replate" />
+            <Head title="Moderasi & Laporan | Admin Replate" />
 
             {/* Modal Preview Media */}
             <Modal show={Boolean(previewMedia)} onClose={() => setPreviewMedia(null)} maxWidth="2xl">

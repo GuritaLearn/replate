@@ -87,7 +87,7 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
 
     return (
         <AppLayout>
-            <Head title="Monitoring Transaksi Desa — Admin BUMDes" />
+            <Head title="Monitoring Transaksi Desa | Admin BUMDes" />
 
             <div className="max-w-7xl mx-auto space-y-6 print:m-0 print:p-0 print:max-w-none print:w-full">
                 {/* Official Formal Kop Surat BUMDes (Print Only) */}
@@ -229,7 +229,7 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
                     </div>
                 </div>
 
-                {/* Metrics Cards (Reflects Active Period) — Screen Only */}
+                {/* Metrics Cards (Reflects Active Period) | Screen Only */}
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 print:hidden">
                     <div className="bg-white p-5 rounded-2xl border border-gray-200 shadow-xs">
                         <div className="flex items-center justify-between text-gray-600 mb-1.5">

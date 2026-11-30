@@ -47,7 +47,7 @@ export default function Navbar({ auth }) {
 
     return (
         <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-xs print:hidden">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-12 h-20 flex items-center justify-between">
                 <div className="flex items-center gap-6">
                     <Link href="/" className="flex items-center gap-2">
                         <img

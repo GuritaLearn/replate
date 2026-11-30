@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import {
     ShoppingBasket,
-    Trophy,
     Leaf,
     Receipt,
     HelpCircle,
@@ -26,7 +25,6 @@ export default function NavbarLayout({ children }) {
         { label: 'Marketplace', href: '/marketplace', icon: ShoppingBasket },
         { label: 'Dampak Desa', href: '/impact', icon: Leaf },
         { label: 'Laporan ESG', href: '/impact/report', icon: Receipt },
-        { label: 'Peringkat Warga', href: '/leaderboard', icon: Trophy },
         { label: 'FAQ', href: '/faq', icon: HelpCircle },
     ];
 
@@ -41,7 +39,7 @@ export default function NavbarLayout({ children }) {
 
             {/* Top Navigation Bar */}
             <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-xs print:hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-12 h-20 flex items-center justify-between">
                     {/* Brand Logo */}
                     <div className="flex items-center gap-6">
                         <Link href="/" className="flex items-center gap-2">
@@ -65,11 +63,10 @@ export default function NavbarLayout({ children }) {
                                 <Link
                                     key={link.href}
                                     href={link.href}
-                                    className={`text-sm transition-colors duration-150 flex items-center gap-1.5 py-1 ${
-                                        active
+                                    className={`text-sm transition-colors duration-150 flex items-center gap-1.5 py-1 ${active
                                             ? 'text-emerald-700 font-bold'
                                             : 'text-gray-600 hover:text-emerald-600 font-medium'
-                                    }`}
+                                        }`}
                                 >
                                     {link.icon && (
                                         <link.icon
@@ -138,11 +135,10 @@ export default function NavbarLayout({ children }) {
                                     key={link.href}
                                     href={link.href}
                                     onClick={() => setMobileMenuOpen(false)}
-                                    className={`block py-1.5 text-sm transition-colors ${
-                                        active
+                                    className={`block py-1.5 text-sm transition-colors ${active
                                             ? 'text-emerald-700 font-bold'
                                             : 'text-gray-700 hover:text-emerald-600 font-medium'
-                                    }`}
+                                        }`}
                                 >
                                     {link.label}
                                 </Link>
@@ -153,14 +149,14 @@ export default function NavbarLayout({ children }) {
             </header>
 
             {/* Main Page Content */}
-            <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 print:p-0 print:max-w-none">
+            <main className="flex-1 w-full max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-12 py-8 md:py-12 print:p-0 print:max-w-none">
                 {children}
             </main>
 
             {/* Simple Clean Footer */}
-            <footer className="bg-white border-t border-gray-200 py-6 mt-auto print:hidden">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
-                    <p>© 2026 Replate — Platform Digitalisasi Pangan & Lingkungan Desa</p>
+            <footer className="bg-white border-t border-gray-200 py-8 mt-auto print:hidden">
+                <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
+                    <p>© 2026 Replate. Platform Digitalisasi Pangan & Lingkungan Desa</p>
                     <div className="flex items-center gap-4 font-medium text-gray-600">
                         <Link href="/impact" className="hover:text-emerald-700">Dampak Desa</Link>
                         <Link href="/impact/report" className="hover:text-emerald-700">Laporan ESG</Link>

@@ -2,7 +2,7 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title inertia>{{ config('app.name', 'Replate') }}</title>
 
@@ -30,11 +30,18 @@
 
         <script>
             if ('serviceWorker' in navigator) {
-                window.addEventListener('load', () => {
-                    navigator.serviceWorker.register('/sw.js')
-                        .then((reg) => console.log('PWA Service Worker registered:', reg.scope))
-                        .catch((err) => console.log('Service Worker registration failed:', err));
-                });
+                @if(app()->isProduction())
+                    window.addEventListener('load', () => {
+                        navigator.serviceWorker.register('/sw.js')
+                            .then((reg) => console.log('PWA Service Worker registered:', reg.scope))
+                            .catch((err) => console.log('Service Worker registration failed:', err));
+                    });
+                @else
+                    // Dev: unregister any stale SW so Vite HMR works without interference
+                    navigator.serviceWorker.getRegistrations().then((regs) => {
+                        regs.forEach((reg) => reg.unregister());
+                    });
+                @endif
             }
         </script>
     </body>

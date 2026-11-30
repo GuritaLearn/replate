@@ -12,14 +12,27 @@ use App\Http\Controllers\SellerVerificationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ImpactController;
+use App\Enums\ProductStatus;
+use App\Models\Product;
 use App\Services\ImpactAnalyticsService;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 // ============ LANDING PAGE & HALAMAN PUBLIK ============
 Route::get('/', function (ImpactAnalyticsService $impactService) {
+    $featuredProducts = Product::with('user')
+        ->whereIn('status', [
+            ProductStatus::ACTIVE,
+            ProductStatus::TIMEOUT_STAGE_1,
+            ProductStatus::TIMEOUT_STAGE_2,
+        ])
+        ->latest()
+        ->take(4)
+        ->get();
+
     return Inertia::render('Welcome', [
         'impact' => $impactService->getGlobalImpact(),
+        'featuredProducts' => $featuredProducts,
     ]);
 })->name('home');
 
@@ -33,7 +46,6 @@ Route::redirect('/seller/{user}', '/user/{user}')->whereNumber('user');
 
 Route::get('/impact', [ImpactController::class, 'index'])->name('impact');
 Route::get('/impact/report', [ImpactController::class, 'report'])->name('impact.report');
-Route::get('/leaderboard', [ImpactController::class, 'leaderboard'])->name('leaderboard');
 
 Route::get('/faq', function () {
     return Inertia::render('FAQ');

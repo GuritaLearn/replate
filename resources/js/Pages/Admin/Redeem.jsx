@@ -210,7 +210,7 @@ export default function Redeem({
 
     return (
         <AppLayout>
-            <Head title="Tukar RePoin — Admin BUMDes" />
+            <Head title="Tukar RePoin | Admin BUMDes" />
 
             <ConfirmModal
                 show={confirmModal.show}

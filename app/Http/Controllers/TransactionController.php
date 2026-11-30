@@ -21,6 +21,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\EmailNotificationService;
 use App\Services\ImageService;
+use App\Services\TransactionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -29,7 +30,8 @@ class TransactionController extends Controller
 {
     public function __construct(
         protected ImageService $imageService,
-        protected EmailNotificationService $emailService
+        protected EmailNotificationService $emailService,
+        protected TransactionService $transactionService
     ) {}
     /**
      * Beli produk
@@ -47,92 +49,27 @@ class TransactionController extends Controller
             return back()->with('error', 'Tidak bisa membeli produk sendiri.');
         }
 
-        $requestQty = (int) $request->input('quantity', 1);
-        if ($requestQty < 1) {
-            $requestQty = 1;
+        // Produk harus masih aktif / timeout stage 1
+        $statusVal = $product->status instanceof \BackedEnum ? $product->status->value : (string) $product->status;
+        if (!in_array($statusVal, [ProductStatus::ACTIVE->value, ProductStatus::TIMEOUT_STAGE_1->value])) {
+            return back()->with('error', 'Produk sudah tidak tersedia.');
         }
 
-        $unitPrice = (int) ($product->discounted_price ?? $product->price ?? 0);
-        $totalPrice = (int) round($unitPrice * $requestQty);
-
-        // Validasi stok dilakukan di dalam DB::transaction + lockForUpdate()
-        // agar tidak terjadi race condition ketika banyak user membeli bersamaan.
-        $result = DB::transaction(function () use ($product, $user, $requestQty, $totalPrice) {
-            // Lock baris produk untuk mencegah race condition
-            $lockedProduct = Product::lockForUpdate()->find($product->id);
-
-            // Validasi status produk (di dalam lock agar konsisten)
-            if (!in_array($lockedProduct->status, [ProductStatus::ACTIVE, ProductStatus::TIMEOUT_STAGE_1])) {
-                return ['error' => 'Produk sudah tidak tersedia.'];
-            }
-
-            // Validasi mode transaksi
-            if (!in_array($lockedProduct->transaction_mode, [TransactionMode::SELL, TransactionMode::SELL_AND_BARTER])) {
-                return ['error' => 'Produk ini tidak dijual.'];
-            }
-
-            // Hitung sisa stok di dalam lock agar atomic
-            $reservedQty = (int) Transaction::where('product_id', $lockedProduct->id)
-                ->whereIn('status', [TransactionStatus::PENDING, TransactionStatus::CONFIRMED])
-                ->sum('quantity');
-
-            $totalStock = (int) ($lockedProduct->quantity ?? 1);
-            $availableQty = max(0, $totalStock - $reservedQty);
-
-            if ($availableQty <= 0) {
-                return ['error' => "Seluruh stok produk \"{$lockedProduct->title}\" ({$totalStock} {$lockedProduct->unit}) sedang dalam proses transaksi oleh pembeli lain."];
-            }
-
-            if ($requestQty > $availableQty) {
-                return ['error' => "Jumlah yang diminta ({$requestQty} {$lockedProduct->unit}) melebihi sisa stok yang tersedia ({$availableQty} {$lockedProduct->unit})."];
-            }
-
-            $remainingAfter = $availableQty - $requestQty;
-            $remainingInfo = $remainingAfter > 0
-                ? " Sisa stok tersedia untuk pembeli lain: {$remainingAfter} {$lockedProduct->unit}."
-                : " Seluruh stok ({$totalStock} {$lockedProduct->unit}) kini telah dipesan.";
-
-            $tx = Transaction::create([
-                'product_id' => $lockedProduct->id,
-                'buyer_id' => $user->id,
-                'seller_id' => $lockedProduct->user_id,
-                'type' => TransactionType::SALE,
-                'status' => TransactionStatus::PENDING,
-                'price' => $totalPrice,
-                'quantity' => $requestQty,
-            ]);
-
-            // Notifikasi informatif ke penjual
-            Notification::create([
-                'user_id' => $lockedProduct->user_id,
-                'title' => "Pesanan Masuk ({$requestQty} {$lockedProduct->unit})",
-                'message' => "{$user->name} memesan {$requestQty} {$lockedProduct->unit} \"{$lockedProduct->title}\" seharga Rp " . number_format($totalPrice, 0, ',', '.') . ".{$remainingInfo}",
-                'type' => NotificationType::TRANSACTION,
-                'related_id' => $tx->id,
-                'related_type' => Transaction::class,
-            ]);
-
-            // Notifikasi informatif ke pembeli
-            Notification::create([
-                'user_id' => $user->id,
-                'title' => 'Pesanan Berhasil Diajukan',
-                'message' => "Pesanan Anda untuk {$requestQty} {$lockedProduct->unit} \"{$lockedProduct->title}\" (Rp " . number_format($totalPrice, 0, ',', '.') . ") telah dikirim ke penjual. Menunggu konfirmasi penjual.",
-                'type' => NotificationType::TRANSACTION,
-                'related_id' => $tx->id,
-                'related_type' => Transaction::class,
-            ]);
-
-            return ['transaction' => $tx];
-        });
-
-        // Jika result berupa error dari dalam lock
-        if (isset($result['error'])) {
-            return back()->with('error', $result['error']);
+        // Produk harus mode jual
+        $modeVal = $product->transaction_mode instanceof \BackedEnum ? $product->transaction_mode->value : (string) $product->transaction_mode;
+        if (!in_array($modeVal, [TransactionMode::SELL->value, TransactionMode::SELL_AND_BARTER->value])) {
+            return back()->with('error', 'Produk ini tidak dijual.');
         }
 
-        $this->emailService->sendTransactionCreated($result['transaction']);
+        $requestQty = max(1, (int) $request->input('quantity', 1));
 
-        return redirect()->route('transactions.show', $result['transaction']->id);
+        try {
+            $transaction = $this->transactionService->createPurchase($product, $user, $requestQty);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('transactions.show', $transaction->id);
     }
 
     /**
@@ -187,103 +124,15 @@ class TransactionController extends Controller
             return back()->with('error', 'Harap unggah foto bukti penerimaan produk sebelum menyelesaikan transaksi.');
         }
 
+        $proofPath = null;
         if ($request->hasFile('proof_photo')) {
             $request->validate([
                 'proof_photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:4096',
             ]);
-            $path = $this->imageService->storeOptimized($request->file('proof_photo'), 'proofs');
-            $transaction->proof_photo = $path;
+            $proofPath = $this->imageService->storeOptimized($request->file('proof_photo'), 'proofs');
         }
 
-        $transaction->status = TransactionStatus::COMPLETED;
-        $transaction->completed_at = now();
-        $transaction->save();
-
-        // Update stok produk
-        // Gunakan transaction->quantity langsung — quantity sudah disimpan di kolom dedicated,
-        // tidak perlu fallback regex dari kolom notes.
-        $product = $transaction->product;
-        $boughtQty = max(1, (int) ($transaction->quantity ?? 1));
-
-        $currentQty = max(0, (int) ($product->quantity ?? 1));
-        if ($boughtQty >= $currentQty) {
-            $newProductStatus = match ($transaction->type) {
-                TransactionType::DONATION => ProductStatus::DONATED,
-                TransactionType::BARTER   => ProductStatus::BARTERED,
-                default                   => ProductStatus::SOLD,
-            };
-            $product->update([
-                'quantity' => 0,
-                'status' => $newProductStatus,
-            ]);
-
-            BarterOffer::where('product_id', $transaction->product_id)
-                ->where('status', BarterOfferStatus::PENDING)
-                ->update(['status' => BarterOfferStatus::REJECTED]);
-        } else {
-            $newQty = $currentQty - $boughtQty;
-            $newWeight = ($product->weight_grams > 0)
-                ? max(0, (int) round(($product->weight_grams / $currentQty) * $newQty))
-                : 0;
-            $product->update([
-                'quantity' => $newQty,
-                'weight_grams' => $newWeight,
-            ]);
-
-            // Tolak barter offer yang meminta melebihi stok yang tersisa
-            BarterOffer::where('product_id', $transaction->product_id)
-                ->where('status', BarterOfferStatus::PENDING)
-                ->where('quantity', '>', $newQty)
-                ->update(['status' => BarterOfferStatus::REJECTED]);
-        }
-
-        // === REPOIN SYSTEM ===
-        $points = PointHistory::calculatePoints($product);
-
-        // Penjual/pendonor dapat poin
-        $condStr = $product->condition instanceof \BackedEnum ? $product->condition->value : (string) $product->condition;
-        PointHistory::awardPoints(
-            $transaction->seller,
-            $points,
-            "Produk \"{$product->title}\" tersalurkan ({$product->weight_grams}g, {$condStr})",
-            match ($transaction->type) {
-                TransactionType::SALE     => 'earned_sell',
-                TransactionType::BARTER   => 'earned_barter',
-                TransactionType::DONATION => 'earned_donate',
-                default                   => 'earned_sell',
-            },
-            $transaction
-        );
-
-        $remainMsg = $currentQty > $boughtQty
-            ? " Sisa stok produk di marketplace: " . ($currentQty - $boughtQty) . " {$product->unit}."
-            : " Seluruh stok telah berhasil disalurkan.";
-
-        // Ambil saldo poin seller setelah award tanpa fire query extra via fresh()
-        // awardPoints sudah update kolom points di DB; refresh model lokal saja.
-        $sellerCurrentPoints = $transaction->seller->refresh()->points;
-
-        // Notifikasi poin
-        Notification::create([
-            'user_id' => $transaction->seller_id,
-            'title' => "Dapat {$points} RePoin!",
-            'message' => "Anda mendapat {$points} RePoin dari \"{$product->title}\". Saldo: {$sellerCurrentPoints} poin.",
-            'type' => NotificationType::TRANSACTION,
-            'related_id' => $transaction->id,
-            'related_type' => Transaction::class,
-        ]);
-
-        // Notifikasi ke penjual
-        Notification::create([
-            'user_id' => $transaction->seller_id,
-            'title' => 'Transaksi Selesai!',
-            'message' => "Pembeli telah menerima {$boughtQty} {$product->unit} \"{$transaction->product->title}\".{$remainMsg}",
-            'type' => NotificationType::TRANSACTION,
-            'related_id' => $transaction->id,
-            'related_type' => Transaction::class,
-        ]);
-
-        $this->emailService->sendTransactionCompleted($transaction);
+        $this->transactionService->completeTransaction($transaction, $proofPath);
 
         return back()->with('success', 'Transaksi selesai!');
     }
@@ -302,86 +151,7 @@ class TransactionController extends Controller
             return back()->with('error', 'Transaksi belum dikonfirmasi penjual atau sudah selesai.');
         }
 
-        $product = $transaction->product;
-        $desaName = $product->desa ?? 'Replate';
-        $ticketCode = "DROP-TX{$transaction->id}";
-        $dropAddress = "Pos Drop-Off BUMDes Desa {$desaName}, Jl. Desa No. 1";
-
-        $transaction->update([
-            'status' => TransactionStatus::DISPUTE_SPOILED,
-            'notes' => "Dispute Makanan Basi. Tiket Drop-Off: {$ticketCode} | Lokasi: {$dropAddress}",
-        ]);
-
-        $product->update([
-            'status' => ProductStatus::DIALIHKAN_KE_MITRA,
-            'pickup_type' => 'drop_point',
-            'pickup_address' => $dropAddress,
-            'pickup_notes' => "Tiket: {$ticketCode}. Wajib kemasan tertutup rapat. Serahkan ke Petugas Pos BUMDes.",
-        ]);
-
-        // Auto-route ke partner berdasarkan kondisi produk & sisa kuota harian
-        $conditionVal = $product->condition instanceof \BackedEnum ? $product->condition->value : (string) $product->condition;
-        $partnerType = match ($conditionVal) {
-            'layak_konsumsi' => ['umkm', 'kompos'],
-            'layak_olah' => ['umkm', 'kompos'],
-            'layak_pakan_kompos' => ['peternak', 'kompos', 'maggot'],
-            default => ['kompos'],
-        };
-
-        $weightKg = ($product->weight_grams > 0) ? round($product->weight_grams / 1000) : $product->quantity;
-
-        $partner = PartnerProfile::where('is_active', true)
-            ->whereIn('partner_type', $partnerType)
-            ->whereRaw('today_received_kg + ? <= daily_capacity_kg', [$weightKg])
-            ->first();
-
-        if (!$partner) {
-            $partner = PartnerProfile::where('is_active', true)
-                ->whereIn('partner_type', $partnerType)
-                ->first();
-        }
-
-        if ($partner) {
-            $partner->increment('today_received_kg', $weightKg);
-
-            Transaction::create([
-                'product_id' => $product->id,
-                'buyer_id' => $partner->user_id,
-                'seller_id' => $product->user_id,
-                'type' => TransactionType::PARTNER_TRANSFER,
-                'status' => TransactionStatus::PENDING,
-                'partner_id' => $partner->user_id,
-                'notes' => "Tiket: {$ticketCode} | Pengambilan di {$dropAddress} (Bulk Pickup)",
-            ]);
-
-            Notification::create([
-                'user_id' => $partner->user_id,
-                'title' => "Produk Dispute Masuk ke Pos Drop-Off ({$weightKg}kg)",
-                'message' => "\"{$product->title}\" ({$weightKg}kg) dialihkan ke Pos Drop-Off BUMDes (Tiket: {$ticketCode}). Silakan ambil di Pos Drop-Off saat jadwal pengangkutan.",
-                'type' => NotificationType::PARTNER_TRANSFER,
-                'related_id' => $product->id,
-                'related_type' => Product::class,
-            ]);
-        }
-
-        // Buat Report otomatis
-        Report::create([
-            'reporter_id' => $request->user()->id,
-            'product_id' => $transaction->product_id,
-            'reason' => ReportReason::DISPUTE_SPOILED,
-            'status' => ReportStatus::PENDING,
-            'description' => "Dispute makanan basi. Tiket Drop-Off: {$ticketCode} ke Pos BUMDes.",
-        ]);
-
-        // Notifikasi ke penjual
-        Notification::create([
-            'user_id' => $transaction->seller_id,
-            'title' => 'Transaksi Di-Dispute (Alih ke Pos BUMDes)',
-            'message' => "Pembeli melaporkan bahwa \"{$transaction->product->title}\" basi/rusak. Silakan antarkan sisa makanan dalam kemasan tertutup ke Pos Drop-Off BUMDes dengan Tiket: {$ticketCode}.",
-            'type' => NotificationType::TRANSACTION,
-            'related_id' => $transaction->id,
-            'related_type' => Transaction::class,
-        ]);
+        $ticketCode = $this->transactionService->processDispute($transaction, $request->user());
 
         return back()->with('success', "Keluhan berhasil dilaporkan. Tiket Drop-Off: {$ticketCode}. Produk dialihkan ke Pos Drop-Off BUMDes untuk diolah mitra.");
     }
@@ -563,85 +333,29 @@ class TransactionController extends Controller
             return back()->with('error', 'Tidak bisa mengklaim donasi produk sendiri.');
         }
 
+        $modeValue = $product->transaction_mode instanceof \BackedEnum ? $product->transaction_mode->value : (string) $product->transaction_mode;
+        $statusValue = $product->status instanceof \BackedEnum ? $product->status->value : (string) $product->status;
+
+        // Produk harus mode donasi atau sudah masuk jalur donasi (timeout stage 2)
+        $isDonation = in_array($modeValue, ['donate', TransactionMode::DONATE->value]) && in_array($statusValue, ['active', 'timeout_stage_1', ProductStatus::ACTIVE->value, ProductStatus::TIMEOUT_STAGE_1->value]);
+        $isTimeoutDonation = in_array($statusValue, ['timeout_stage_2', ProductStatus::TIMEOUT_STAGE_2->value]);
+
+        if (!$isDonation && !$isTimeoutDonation) {
+            return back()->with('error', 'Produk ini tidak tersedia untuk donasi.');
+        }
+
         $requestQty = (int) $request->input('quantity', 1);
         if ($requestQty <= 0) {
             return back()->with('error', 'Jumlah donasi yang diambil minimal 1 ' . ($product->unit ?? 'satuan') . '.');
         }
 
-        // Validasi stok + buat transaksi dalam satu lock agar atomic
-        $result = DB::transaction(function () use ($product, $user, $requestQty) {
-            // Lock baris produk untuk mencegah race condition klaim donasi bersamaan
-            $lockedProduct = Product::lockForUpdate()->find($product->id);
-
-            // Validasi mode dan status (di dalam lock agar konsisten)
-            $isDonation = $lockedProduct->transaction_mode === TransactionMode::DONATE
-                && in_array($lockedProduct->status, [ProductStatus::ACTIVE, ProductStatus::TIMEOUT_STAGE_1]);
-            $isTimeoutDonation = $lockedProduct->status === ProductStatus::TIMEOUT_STAGE_2;
-
-            if (!$isDonation && !$isTimeoutDonation) {
-                return ['error' => 'Produk ini tidak tersedia untuk donasi.'];
-            }
-
-            // Hitung sisa stok di dalam lock agar atomic
-            $reservedQty = (int) Transaction::where('product_id', $lockedProduct->id)
-                ->whereIn('status', [TransactionStatus::PENDING, TransactionStatus::CONFIRMED])
-                ->sum('quantity');
-
-            $totalStock = (int) ($lockedProduct->quantity ?? 1);
-            $availableQty = max(0, $totalStock - $reservedQty);
-
-            if ($availableQty <= 0) {
-                return ['error' => "Seluruh stok donasi \"{$lockedProduct->title}\" ({$totalStock} {$lockedProduct->unit}) sedang dalam proses klaim oleh pengguna lain."];
-            }
-
-            if ($requestQty > $availableQty) {
-                return ['error' => "Jumlah yang diminta ({$requestQty} {$lockedProduct->unit}) melebihi sisa donasi yang tersedia ({$availableQty} {$lockedProduct->unit})."];
-            }
-
-            $remainingAfter = $availableQty - $requestQty;
-            $remainingInfo = $remainingAfter > 0
-                ? " Sisa donasi tersedia untuk warga lain: {$remainingAfter} {$lockedProduct->unit}."
-                : " Seluruh stok donasi ({$totalStock} {$lockedProduct->unit}) kini telah habis diklaim.";
-
-            $tx = Transaction::create([
-                'product_id' => $lockedProduct->id,
-                'buyer_id' => $user->id,
-                'seller_id' => $lockedProduct->user_id,
-                'type' => TransactionType::DONATION,
-                'status' => TransactionStatus::PENDING,
-                'quantity' => $requestQty,
-            ]);
-
-            // Notifikasi ke pendonor
-            Notification::create([
-                'user_id' => $lockedProduct->user_id,
-                'title' => "Klaim Donasi Masuk ({$requestQty} {$lockedProduct->unit})",
-                'message' => "{$user->name} ingin mengambil {$requestQty} {$lockedProduct->unit} donasi \"{$lockedProduct->title}\".{$remainingInfo}",
-                'type' => NotificationType::TRANSACTION,
-                'related_id' => $tx->id,
-                'related_type' => Transaction::class,
-            ]);
-
-            // Notifikasi ke penerima donasi
-            Notification::create([
-                'user_id' => $user->id,
-                'title' => 'Pengajuan Donasi Berhasil',
-                'message' => "Permintaan klaim {$requestQty} {$lockedProduct->unit} donasi \"{$lockedProduct->title}\" telah dikirim ke pendonor. Menunggu konfirmasi pendonor.",
-                'type' => NotificationType::TRANSACTION,
-                'related_id' => $tx->id,
-                'related_type' => Transaction::class,
-            ]);
-
-            return ['transaction' => $tx];
-        });
-
-        if (isset($result['error'])) {
-            return back()->with('error', $result['error']);
+        try {
+            $transaction = $this->transactionService->claimDonation($product, $user, $requestQty);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
-        $this->emailService->sendTransactionCreated($result['transaction']);
-
-        return redirect()->route('transactions.show', $result['transaction']->id);
+        return redirect()->route('transactions.show', $transaction->id);
     }
 
     /**
@@ -653,7 +367,7 @@ class TransactionController extends Controller
             return back()->with('error', 'Anda tidak memiliki akses.');
         }
 
-        if ($transaction->type !== TransactionType::DONATION) {
+        if ($transaction->type !== TransactionType::DONATION && $transaction->type !== TransactionType::DONATION->value) {
             return back()->with('error', 'Transaksi ini bukan transaksi donasi.');
         }
 
@@ -686,7 +400,7 @@ class TransactionController extends Controller
             return back()->with('error', 'Anda tidak memiliki akses.');
         }
 
-        if ($transaction->type !== TransactionType::DONATION) {
+        if ($transaction->type !== TransactionType::DONATION && $transaction->type !== TransactionType::DONATION->value) {
             return back()->with('error', 'Transaksi ini bukan transaksi donasi.');
         }
 

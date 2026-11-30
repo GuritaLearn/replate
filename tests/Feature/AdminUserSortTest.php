@@ -16,9 +16,9 @@ class AdminUserSortTest extends TestCase
     {
         $admin = User::factory()->create(['role' => UserRole::ADMIN]);
 
-        User::factory()->create(['name' => 'Zulfa', 'role' => UserRole::USER]);
-        User::factory()->create(['name' => 'Budi', 'role' => UserRole::USER]);
-        User::factory()->create(['name' => 'Andi', 'role' => UserRole::USER]);
+        User::factory()->create(['name' => 'User Z', 'role' => UserRole::USER]);
+        User::factory()->create(['name' => 'User B', 'role' => UserRole::USER]);
+        User::factory()->create(['name' => 'User A', 'role' => UserRole::USER]);
 
         $response = $this->actingAs($admin)->get('/admin/users?sort=name&direction=asc');
 
@@ -26,9 +26,9 @@ class AdminUserSortTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Users')
             ->has('users', 3)
-            ->where('users.0.name', 'Andi')
-            ->where('users.1.name', 'Budi')
-            ->where('users.2.name', 'Zulfa')
+            ->where('users.0.name', 'User A')
+            ->where('users.1.name', 'User B')
+            ->where('users.2.name', 'User Z')
         );
     }
 
@@ -36,9 +36,9 @@ class AdminUserSortTest extends TestCase
     {
         $admin = User::factory()->create(['role' => UserRole::ADMIN]);
 
-        User::factory()->create(['name' => 'Zulfa', 'role' => UserRole::USER]);
-        User::factory()->create(['name' => 'Budi', 'role' => UserRole::USER]);
-        User::factory()->create(['name' => 'Andi', 'role' => UserRole::USER]);
+        User::factory()->create(['name' => 'User Z', 'role' => UserRole::USER]);
+        User::factory()->create(['name' => 'User B', 'role' => UserRole::USER]);
+        User::factory()->create(['name' => 'User A', 'role' => UserRole::USER]);
 
         $response = $this->actingAs($admin)->get('/admin/users?sort=name&direction=desc');
 
@@ -46,9 +46,9 @@ class AdminUserSortTest extends TestCase
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Users')
             ->has('users', 3)
-            ->where('users.0.name', 'Zulfa')
-            ->where('users.1.name', 'Budi')
-            ->where('users.2.name', 'Andi')
+            ->where('users.0.name', 'User Z')
+            ->where('users.1.name', 'User B')
+            ->where('users.2.name', 'User A')
         );
     }
 
@@ -56,16 +56,16 @@ class AdminUserSortTest extends TestCase
     {
         $admin = User::factory()->create(['role' => UserRole::ADMIN]);
 
-        User::factory()->create(['name' => 'Citra', 'role' => UserRole::USER]);
-        User::factory()->create(['name' => 'Agus', 'role' => UserRole::USER]);
+        User::factory()->create(['name' => 'User C', 'role' => UserRole::USER]);
+        User::factory()->create(['name' => 'User A', 'role' => UserRole::USER]);
 
         $response = $this->actingAs($admin)->get('/admin/users?sort=name');
 
         $response->assertStatus(200);
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Users')
-            ->where('users.0.name', 'Agus')
-            ->where('users.1.name', 'Citra')
+            ->where('users.0.name', 'User A')
+            ->where('users.1.name', 'User C')
         );
     }
 }

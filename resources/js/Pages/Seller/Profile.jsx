@@ -107,8 +107,8 @@ export default function Profile({
     const co2SavedKg = (stats.totalWeight / 1000 * 2.5).toFixed(1);
 
     return (
-        <NavbarLayout title={`Profil — ${seller.name}`}>
-            <Head title={`Profil — ${seller.name}`} />
+        <NavbarLayout title={`Profil | ${seller.name}`}>
+            <Head title={`Profil | ${seller.name}`} />
 
             {/* Modal Laporkan Pengguna / Akun */}
             <Modal show={reportModal.show} onClose={() => !reportModal.submitting && setReportModal(prev => ({ ...prev, show: false }))} maxWidth="md">
@@ -663,13 +663,7 @@ export default function Profile({
                                         Catatan gotong royong {seller.name} dalam mencegah makanan terbuang di lingkungan desa.
                                     </p>
                                 </div>
-                                <Link
-                                    href="/leaderboard"
-                                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition shrink-0 self-start sm:self-center"
-                                >
-                                    <span>Papan Peringkat Desa</span>
-                                    <ChevronRight size={13} />
-                                </Link>
+
                             </div>
 
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-gray-100 text-center">

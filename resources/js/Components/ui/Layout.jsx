@@ -1,5 +1,5 @@
 /**
- * SectionHeader — Header halaman yang konsisten di seluruh app
+ * SectionHeader: Header halaman yang konsisten di seluruh app
  *
  * Usage:
  *   <SectionHeader title="Marketplace" subtitle="14 produk tersedia" />
@@ -20,7 +20,7 @@ export function SectionHeader({ title, subtitle, action, className = '' }) {
 }
 
 /**
- * PageContainer — Wrapper max-width konsisten
+ * PageContainer: Wrapper max-width konsisten
  */
 export function PageContainer({ children, className = '' }) {
     return (
@@ -31,7 +31,7 @@ export function PageContainer({ children, className = '' }) {
 }
 
 /**
- * EmptyState — State kosong yang konsisten
+ * EmptyState: State kosong yang konsisten
  */
 export function EmptyState({ icon: Icon, title, description, action }) {
     return (
@@ -45,7 +45,7 @@ export function EmptyState({ icon: Icon, title, description, action }) {
 }
 
 /**
- * InfoRow — Baris info dengan icon, label, value yang konsisten
+ * InfoRow: Baris info dengan icon, label, value yang konsisten
  * Dipakai di Product Show, Transaction Show, dll
  */
 export function InfoRow({ icon: Icon, label, value }) {
@@ -63,7 +63,7 @@ export function InfoRow({ icon: Icon, label, value }) {
 }
 
 /**
- * StatCard — Card statistik untuk Dashboard
+ * StatCard: Card statistik untuk Dashboard
  */
 export function StatCard({ icon: Icon, label, value, unit, color = 'green' }) {
     const colorMap = {

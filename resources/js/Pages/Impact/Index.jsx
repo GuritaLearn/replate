@@ -402,7 +402,7 @@ function ImpactContent({ impact, topContributors = [] }) {
 export default function Impact({ impact, topContributors = [] }) {
     return (
         <NavbarLayout>
-            <Head title="Transparansi & Dampak Lingkungan — Replate" />
+            <Head title="Transparansi & Dampak Lingkungan | Replate" />
             <ImpactContent impact={impact} topContributors={topContributors} />
         </NavbarLayout>
     );

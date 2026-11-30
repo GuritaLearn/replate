@@ -21,7 +21,6 @@ import {
     ChevronsRight,
     Truck,
     History,
-    Trophy,
     Leaf,
     ShieldCheck,
 } from 'lucide-react';
@@ -31,7 +30,6 @@ const NAV_ITEMS = {
     guest: [
         { label: 'Beranda', href: '/', icon: LayoutDashboard },
         { label: 'Marketplace', href: '/marketplace', icon: ShoppingBasket },
-        { label: 'Peringkat Warga', href: '/leaderboard', icon: Trophy },
         { label: 'Dampak Desa', href: '/impact', icon: Leaf },
         { label: 'Laporan ESG', href: '/impact/report', icon: Receipt },
     ],
@@ -43,7 +41,6 @@ const NAV_ITEMS = {
         { label: 'Barter', href: '/barter', icon: ArrowLeftRight },
         { label: 'Chat', href: '/chat', icon: MessageCircle },
         { label: 'RePoin & Lencana', href: '/points', icon: Coins },
-        { label: 'Peringkat Warga', href: '/leaderboard', icon: Trophy },
         { label: 'Dampak Desa', href: '/impact', icon: Leaf },
     ],
     admin: [
@@ -143,11 +140,11 @@ export default function AppLayout({ children }) {
     }
 
     const roleColors = {
-        user:            'bg-green-100  text-green-700',
+        user: 'bg-green-100  text-green-700',
         verified_seller: 'bg-violet-100 text-violet-700',
-        partner:         'bg-sky-100    text-sky-700',
-        admin:           'bg-red-100    text-red-700',
-        guest:           'bg-gray-100   text-gray-700',
+        partner: 'bg-sky-100    text-sky-700',
+        admin: 'bg-red-100    text-red-700',
+        guest: 'bg-gray-100   text-gray-700',
     };
 
     const roleLabels = {
@@ -317,7 +314,7 @@ export default function AppLayout({ children }) {
                     </div>
                 </nav>
 
-                {/* Collapse toggle — desktop only */}
+                {/* Collapse toggle: desktop only */}
                 <div className="hidden lg:flex border-t border-gray-100 p-2 flex-shrink-0">
                     <button
                         onClick={() => setCollapsed(!collapsed)}
@@ -384,31 +381,31 @@ export default function AppLayout({ children }) {
                     )}
                 </header>
                 {/* Toast Notifikasi Real-time */}
-            {toasts.length > 0 && (
-                <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm print:hidden">
-                    {toasts.map((toast) => (
-                        <div
-                            key={toast.id}
-                            className="bg-white border border-gray-200 rounded-xl shadow-lg p-4 flex items-start gap-3 animate-in slide-in-from-right"
-                            style={{ animation: 'slideInRight 0.3s ease-out' }}
-                        >
-                            <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center flex-shrink-0">
-                                <Bell size={14} className="text-green-600" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold text-gray-900 truncate">{toast.title}</p>
-                                <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{toast.message}</p>
-                            </div>
-                            <button
-                                onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
-                                className="text-gray-300 hover:text-gray-500 flex-shrink-0"
+                {toasts.length > 0 && (
+                    <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm print:hidden">
+                        {toasts.map((toast) => (
+                            <div
+                                key={toast.id}
+                                className="bg-white border border-gray-200 rounded-xl shadow-lg p-4 flex items-start gap-3 animate-in slide-in-from-right"
+                                style={{ animation: 'slideInRight 0.3s ease-out' }}
                             >
-                                <X size={14} />
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            )}
+                                <div className="w-8 h-8 rounded-lg bg-green-100 flex items-center justify-center flex-shrink-0">
+                                    <Bell size={14} className="text-green-600" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm font-semibold text-gray-900 truncate">{toast.title}</p>
+                                    <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{toast.message}</p>
+                                </div>
+                                <button
+                                    onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
+                                    className="text-gray-300 hover:text-gray-500 flex-shrink-0"
+                                >
+                                    <X size={14} />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
 
                 {/* Page content */}
                 <main className="p-4 lg:p-6 print:!p-0 print:!m-0">

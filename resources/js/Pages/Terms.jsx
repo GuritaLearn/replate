@@ -5,7 +5,7 @@ import NavbarLayout from '@/Layouts/NavbarLayout';
 export default function Terms() {
     return (
         <NavbarLayout>
-            <Head title="Syarat & Ketentuan — Replate" />
+            <Head title="Syarat & Ketentuan | Replate" />
 
             <div className="w-full max-w-4xl mx-auto space-y-8 py-2 sm:py-4">
                 <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 md:p-10 shadow-xs">
@@ -84,7 +84,7 @@ export default function Terms() {
                             <div className="bg-white rounded-xl border border-gray-100 p-5 text-sm text-gray-600 leading-relaxed space-y-3">
                                 <ul className="list-disc pl-5 space-y-2">
                                     <li>Barter dilakukan melalui negosiasi langsung antara kedua pihak via fitur chat atau tawaran barter.</li>
-                                    <li>Barter dapat berupa barang dengan barang, atau campuran barang dengan uang — berdasarkan kesepakatan kedua pihak.</li>
+                                    <li>Barter dapat berupa barang dengan barang, atau campuran barang dengan uang, berdasarkan kesepakatan kedua pihak.</li>
                                     <li>Timer produk akan di-pause selama maksimal 12 jam saat ada tawaran barter yang sedang dinegosiasi.</li>
                                     <li>Persetujuan barter bersifat final setelah kedua pihak mengkonfirmasi.</li>
                                 </ul>

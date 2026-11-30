@@ -31,7 +31,7 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
 
     return (
         <NavbarLayout>
-            <Head title="Laporan Dampak ESG & CSR — Replate" />
+            <Head title="Laporan Dampak ESG & CSR | Replate" />
 
             <div className="w-full space-y-8 print:m-0 print:p-0 print:max-w-none py-2 sm:py-4">
                 {/* Navigation & Header Controls (Hidden on print) */}

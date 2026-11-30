@@ -19,6 +19,8 @@ import {
     SlidersHorizontal,
     ArrowLeft,
     ArrowRight,
+    Building,
+    Home,
 } from 'lucide-react';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -41,6 +43,7 @@ const SORT_OPTIONS = [
 function ProductCard({ product }) {
     const isDiscounted = product.status === 'timeout_stage_1';
     const cond = CONDITION_MAP[product.condition] ?? { label: product.condition, style: 'text-gray-700 bg-gray-100 border-gray-200' };
+    const isDropPoint = product.pickup_type === 'drop_point';
 
     return (
         <Link
@@ -86,12 +89,13 @@ function ProductCard({ product }) {
 
                 {/* Body */}
                 <div className="p-4 space-y-2">
-                    <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center justify-between gap-1.5 flex-wrap">
                         <span className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${cond.style}`}>
                             {cond.label}
                         </span>
-                        <span className="text-xs font-medium text-gray-600">
-                            Stok: {product.quantity || 1} {product.unit || 'satuan'}
+                        <span className="text-[11px] font-medium text-stone-600 bg-stone-100 px-2 py-0.5 rounded-md flex items-center gap-1">
+                            {isDropPoint ? <Building size={11} className="text-emerald-700" /> : <Home size={11} className="text-stone-500" />}
+                            <span>{isDropPoint ? 'Posko BUMDes' : 'Ambil di Rumah'}</span>
                         </span>
                     </div>
 
@@ -103,8 +107,8 @@ function ProductCard({ product }) {
                         <div className="flex items-center gap-1.5 truncate">
                             {product.desa && (
                                 <span className="flex items-center gap-1 truncate text-xs font-medium text-gray-700">
-                                    <MapPin size={13} className="text-gray-500 flex-shrink-0" />
-                                    {product.desa}
+                                    <MapPin size={13} className="text-emerald-600 flex-shrink-0" />
+                                    <span>Desa {product.desa}</span>
                                 </span>
                             )}
                             {product.weight_grams > 0 && (
@@ -116,10 +120,10 @@ function ProductCard({ product }) {
 
                         {product.user?.role === 'verified_seller' && (
                             <span
-                                className="inline-flex items-center gap-1 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0"
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded shrink-0"
                                 title="Penjual Olahan Terverifikasi BUMDes / P-IRT"
                             >
-                                <CheckCircle2 size={12} className="text-emerald-700" />
+                                <CheckCircle2 size={11} className="text-emerald-700" />
                                 Terverifikasi
                             </span>
                         )}
@@ -187,7 +191,7 @@ function Pagination({ links, meta }) {
     const { current_page, last_page, from, to, total } = meta;
 
     // Laravel's `links` array: [{ url, label, active }, ...]
-    // Filter out prev/next arrows — we handle those manually
+    // Filter out prev/next arrows: we handle those manually
     const pageLinks = (links ?? []).filter(
         (l) => l.label !== '&laquo; Previous' && l.label !== 'Next &raquo;'
     );
@@ -253,7 +257,15 @@ function Pagination({ links, meta }) {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
-export default function Index({ products, filters, availableKecamatan = [] }) {
+export default function Index({
+    products,
+    filters,
+    availableKecamatan = [],
+    availableVillages = [],
+    currentVillage = null,
+    userVillage = null,
+    isUserVillage = false,
+}) {
     const { auth } = usePage().props;
     const [search, setSearch]           = useState(filters.search || '');
     const [filterOpen, setFilterOpen]   = useState(false);
@@ -279,33 +291,50 @@ export default function Index({ products, filters, availableKecamatan = [] }) {
         setSearch('');
     }
 
-    const hasActiveFilters = filters.category || filters.condition || filters.mode || filters.kecamatan || filters.search || filters.sort;
+    const hasActiveFilters = filters.category || filters.condition || filters.mode || filters.kecamatan || filters.search || filters.sort || (filters.desa && filters.desa !== 'all');
     const totalCount = products.total ?? products.data?.length ?? 0;
-    const activeFilterCount = [filters.category, filters.condition, filters.mode, filters.kecamatan, filters.search, filters.sort].filter(Boolean).length;
+    const activeFilterCount = [filters.category, filters.condition, filters.mode, filters.kecamatan, filters.search, filters.sort, (filters.desa && filters.desa !== 'all' ? filters.desa : null)].filter(Boolean).length;
+
+    // Filter list desa berdasarkan kecamatan yang sedang dipilih (jika ada)
+    const filteredVillages = filters.kecamatan
+        ? availableVillages.filter((v) => v.kecamatan === filters.kecamatan)
+        : availableVillages;
 
     const Layout = isLoggedIn ? AppLayout : NavbarLayout;
 
     return (
         <Layout title="Marketplace">
-            <Head title="Marketplace — Replate" />
+            <Head title="Marketplace | Replate" />
 
             <div className="w-full space-y-5">
 
                 {/* ── Header ── */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-2xl font-bold text-gray-900">Marketplace</h1>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h1 className="text-2xl font-bold text-gray-900">Katalog Pangan Tersedia</h1>
+                            {currentVillage && currentVillage !== 'all' ? (
+                                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                                    <MapPin size={12} /> Desa {currentVillage}
+                                    {isUserVillage && <span className="font-bold text-[10px] text-emerald-900 bg-emerald-200/80 px-1.5 py-0.2 rounded ml-0.5">Desa Saya</span>}
+                                </span>
+                            ) : (
+                                <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 flex items-center gap-1">
+                                    <MapPin size={12} /> Seluruh Wilayah
+                                </span>
+                            )}
+                        </div>
                         <p className="text-xs sm:text-sm text-gray-600 mt-1">
-                            {totalCount} produk sisa pangan &amp; hasil kebun tersedia
+                            {totalCount} produk pangan siap diselamatkan di wilayah ini
                         </p>
                     </div>
 
                     {isLoggedIn && auth?.user?.role !== 'admin' && auth?.user?.role !== 'partner' && (
                         <Link
                             href="/products/create"
-                            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-emerald-700 transition self-start sm:self-auto shadow-xs"
+                            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-emerald-800 transition self-start sm:self-auto shadow-xs active:scale-[0.98]"
                         >
-                            <Plus size={16} /> Upload Produk
+                            <Plus size={16} /> Pasang Pangan Berlebih
                         </Link>
                     )}
                 </div>
@@ -392,8 +421,8 @@ export default function Index({ products, filters, availableKecamatan = [] }) {
                                 </div>
                             </div>
 
-                            {/* Row 4: Kecamatan + Sort (side by side on sm+) */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {/* Row 4: Kecamatan + Desa + Urutkan (side by side in 3 columns on sm+) */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 {/* Kecamatan dropdown */}
                                 <div className="space-y-2">
                                     <p className="text-xs font-bold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
@@ -402,13 +431,53 @@ export default function Index({ products, filters, availableKecamatan = [] }) {
                                     <div className="relative">
                                         <select
                                             value={filters.kecamatan || ''}
-                                            onChange={(e) => handleFilter('kecamatan', e.target.value)}
+                                            onChange={(e) => {
+                                                const newKec = e.target.value;
+                                                router.get('/marketplace', {
+                                                    ...filters,
+                                                    kecamatan: newKec || undefined,
+                                                    desa: undefined, // reset desa when kecamatan changes
+                                                    page: undefined,
+                                                }, {
+                                                    preserveState: true,
+                                                    preserveScroll: true,
+                                                });
+                                            }}
+                                            aria-label="Filter berdasarkan kecamatan"
                                             className="w-full appearance-none pl-3 pr-8 py-2.5 border border-gray-300 rounded-xl text-xs text-gray-800 bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 cursor-pointer"
                                         >
                                             <option value="">Semua Kecamatan</option>
                                             {availableKecamatan.map((kec) => (
                                                 <option key={kec} value={kec}>{kec}</option>
                                             ))}
+                                        </select>
+                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                    </div>
+                                </div>
+
+                                {/* Desa dropdown (berada tepat di samping Kecamatan) */}
+                                <div className="space-y-2">
+                                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
+                                        <MapPin size={12} /> Desa / Kelurahan
+                                    </p>
+                                    <div className="relative">
+                                        <select
+                                            value={filters.desa || (currentVillage !== 'all' ? currentVillage : '') || ''}
+                                            onChange={(e) => handleFilter('desa', e.target.value)}
+                                            aria-label="Filter berdasarkan desa atau kelurahan"
+                                            className="w-full appearance-none pl-3 pr-8 py-2.5 border border-gray-300 rounded-xl text-xs text-gray-800 bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 cursor-pointer"
+                                        >
+                                            <option value="all">Semua Desa</option>
+                                            {userVillage && (
+                                                <option value={userVillage}>📍 Desa Saya ({userVillage})</option>
+                                            )}
+                                            {filteredVillages
+                                                .filter((v) => v.desa !== userVillage)
+                                                .map((v) => (
+                                                    <option key={v.desa} value={v.desa}>
+                                                        Desa {v.desa} ({v.kecamatan})
+                                                    </option>
+                                                ))}
                                         </select>
                                         <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                     </div>
@@ -423,6 +492,7 @@ export default function Index({ products, filters, availableKecamatan = [] }) {
                                         <select
                                             value={filters.sort || 'newest'}
                                             onChange={(e) => handleFilter('sort', e.target.value)}
+                                            aria-label="Urutkan produk"
                                             className="w-full appearance-none pl-3 pr-8 py-2.5 border border-gray-300 rounded-xl text-xs text-gray-800 bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 cursor-pointer"
                                         >
                                             {SORT_OPTIONS.map((o) => (
@@ -455,38 +525,45 @@ export default function Index({ products, filters, availableKecamatan = [] }) {
                             {filters.search && (
                                 <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-lg">
                                     "{filters.search}"
-                                    <button onClick={() => handleFilter('search', '')}><X size={11} /></button>
+                                    <button onClick={() => handleFilter('search', '')} aria-label="Hapus filter pencarian" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-600 rounded"><X size={11} aria-hidden="true" /></button>
                                 </span>
                             )}
                             {filters.category && (
                                 <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-lg">
                                     {filters.category}
-                                    <button onClick={() => handleFilter('category', '')}><X size={11} /></button>
+                                    <button onClick={() => handleFilter('category', '')} aria-label="Hapus filter kategori" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-600 rounded"><X size={11} aria-hidden="true" /></button>
                                 </span>
                             )}
                             {filters.condition && (
                                 <span className="inline-flex items-center gap-1 text-xs bg-amber-100 text-amber-800 font-semibold px-2.5 py-1 rounded-lg">
                                     {CONDITION_MAP[filters.condition]?.label ?? filters.condition}
-                                    <button onClick={() => handleFilter('condition', '')}><X size={11} /></button>
+                                    <button onClick={() => handleFilter('condition', '')} aria-label="Hapus filter kondisi" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-600 rounded"><X size={11} aria-hidden="true" /></button>
                                 </span>
                             )}
                             {filters.mode && (
                                 <span className="inline-flex items-center gap-1 text-xs bg-purple-100 text-purple-800 font-semibold px-2.5 py-1 rounded-lg">
                                     {filters.mode}
-                                    <button onClick={() => handleFilter('mode', '')}><X size={11} /></button>
+                                    <button onClick={() => handleFilter('mode', '')} aria-label="Hapus filter mode transaksi" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-purple-600 rounded"><X size={11} aria-hidden="true" /></button>
                                 </span>
                             )}
                             {filters.kecamatan && (
                                 <span className="inline-flex items-center gap-1 text-xs bg-blue-100 text-blue-800 font-semibold px-2.5 py-1 rounded-lg">
-                                    📍 {filters.kecamatan}
-                                    <button onClick={() => handleFilter('kecamatan', '')}><X size={11} /></button>
+                                    📍 Kec. {filters.kecamatan}
+                                    <button onClick={() => handleFilter('kecamatan', '')} aria-label="Hapus filter kecamatan" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600 rounded"><X size={11} aria-hidden="true" /></button>
+                                </span>
+                            )}
+                            {filters.desa && filters.desa !== 'all' && (
+                                <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-lg">
+                                    🏡 Desa {filters.desa}
+                                    <button onClick={() => handleFilter('desa', 'all')} aria-label="Hapus filter desa" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-600 rounded"><X size={11} aria-hidden="true" /></button>
                                 </span>
                             )}
                             <button
                                 onClick={clearFilters}
-                                className="ml-auto text-xs text-red-600 hover:underline font-bold flex items-center gap-1"
+                                aria-label="Reset semua filter"
+                                className="ml-auto text-xs text-red-600 hover:underline font-bold flex items-center gap-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-red-500 rounded"
                             >
-                                <X size={13} /> Reset
+                                <X size={13} aria-hidden="true" /> Reset
                             </button>
                         </div>
                     )}
@@ -505,22 +582,46 @@ export default function Index({ products, filters, availableKecamatan = [] }) {
                         <Pagination links={products.links} meta={products.meta} />
                     </>
                 ) : (
-                    <div className="bg-white rounded-2xl border border-gray-200 p-16 text-center space-y-3">
-                        <ShoppingBasket size={44} className="mx-auto text-gray-400 mb-2" />
-                        <h3 className="text-base font-bold text-gray-900">Tidak ada produk ditemukan</h3>
-                        <p className="text-xs sm:text-sm text-gray-600">
+                    <div className="bg-white rounded-2xl border border-gray-200 p-12 sm:p-16 text-center space-y-3">
+                        <div className="w-14 h-14 rounded-2xl bg-stone-100 text-stone-500 mx-auto flex items-center justify-center mb-2">
+                            <ShoppingBasket size={28} />
+                        </div>
+                        <h3 className="text-lg font-bold text-gray-900">
+                            {currentVillage && currentVillage !== 'all'
+                                ? `Belum ada sisa pangan aktif di Desa ${currentVillage}`
+                                : 'Tidak ada pangan yang sesuai pencarian'}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
                             {hasActiveFilters
-                                ? 'Coba sesuaikan atau reset filter pencarian.'
-                                : 'Belum ada produk yang tersedia saat ini.'}
+                                ? 'Coba sesuaikan atau reset filter pencarian Anda.'
+                                : 'Pangan di Replate biasanya terserap cepat dalam beberapa jam. Titipkan makanan berlebih dari dapur atau warungmu agar tidak terbuang!'}
                         </p>
-                        {hasActiveFilters && (
-                            <button
-                                onClick={clearFilters}
-                                className="mt-4 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-bold rounded-xl transition"
-                            >
-                                Reset Filter
-                            </button>
-                        )}
+                        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-3">
+                            {isLoggedIn && auth?.user?.role !== 'admin' && (
+                                <Link
+                                    href="/products/create"
+                                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl transition shadow-xs"
+                                >
+                                    + Pasang Pangan di Desaku
+                                </Link>
+                            )}
+                            {currentVillage && currentVillage !== 'all' && (
+                                <button
+                                    onClick={() => handleFilter('desa', 'all')}
+                                    className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs sm:text-sm font-bold rounded-xl transition"
+                                >
+                                    Lihat Seluruh Desa
+                                </button>
+                            )}
+                            {hasActiveFilters && (
+                                <button
+                                    onClick={clearFilters}
+                                    className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-bold rounded-xl transition"
+                                >
+                                    Reset Filter
+                                </button>
+                            )}
+                        </div>
                     </div>
                 )}
             </div>

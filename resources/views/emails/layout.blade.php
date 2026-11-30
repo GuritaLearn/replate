@@ -128,7 +128,7 @@
 
             <!-- Footer -->
             <div class="footer">
-                <p style="margin: 0 0 6px 0;"><strong>Replate Desa</strong> — Gerakan Bersama Mencegah Food Waste & Menjaga Ketahanan Pangan Lokal</p>
+                <p style="margin: 0 0 6px 0;"><strong>Replate Desa</strong>: Gerakan Bersama Mencegah Food Waste & Menjaga Ketahanan Pangan Lokal</p>
                 <p style="margin: 0;">Email otomatis dikirim oleh sistem. Mohon tidak membalas email ini secara langsung.</p>
             </div>
         </div>
