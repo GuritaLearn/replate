@@ -198,13 +198,6 @@ export default function Index({
                             rank={userRank}
                             points={points}
                         />
-                        <Link
-                            href="/leaderboard"
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition"
-                        >
-                            <Trophy size={14} className="text-amber-500" />
-                            Peringkat Desa
-                        </Link>
                     </div>
                 </div>
 

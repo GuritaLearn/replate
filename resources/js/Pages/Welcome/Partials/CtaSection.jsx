@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Trophy } from 'lucide-react';
+import { Leaf } from 'lucide-react';
 
 export default function CtaSection() {
     return (
@@ -26,10 +26,10 @@ export default function CtaSection() {
                             Daftar Sebagai Warga
                         </Link>
                         <Link
-                            href="/leaderboard"
+                            href="/impact"
                             className="inline-flex items-center justify-center gap-2.5 px-9 py-4 bg-emerald-800/80 hover:bg-emerald-800 text-white font-bold text-base rounded-2xl transition-colors border border-emerald-700"
                         >
-                            <Trophy size={20} className="text-amber-300" /> Lihat Peringkat Warga
+                            <Leaf size={20} className="text-emerald-300" /> Lihat Dampak Desa
                         </Link>
                     </div>
                 </div>

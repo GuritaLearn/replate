@@ -27,7 +27,6 @@ export default function Footer() {
                             <Link href="/marketplace" className="block hover:text-green-400 transition">Marketplace Pangan</Link>
                             <Link href="/impact" className="block hover:text-green-400 transition">Portal Dampak Desa</Link>
                             <Link href="/impact/report" className="block hover:text-green-400 transition">Laporan ESG</Link>
-                            <Link href="/leaderboard" className="block hover:text-green-400 transition">Papan Peringkat Warga</Link>
                             <Link href="/faq" className="block hover:text-green-400 transition">Pusat Bantuan & FAQ</Link>
                         </div>
                     </div>

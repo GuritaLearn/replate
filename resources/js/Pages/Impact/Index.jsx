@@ -11,7 +11,6 @@ import {
     TrendingUp,
     Globe,
     Building,
-    Trophy,
     ArrowLeft,
     CheckCircle2,
     ShieldCheck,
@@ -115,12 +114,6 @@ function ImpactContent({ impact, topContributors = [] }) {
                             className="inline-flex items-center gap-2 px-5 py-3 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-sm font-bold rounded-xl transition shadow-xs"
                         >
                             <FileText size={17} className="text-emerald-700" /> Dokumen Laporan ESG
-                        </Link>
-                        <Link
-                            href="/leaderboard"
-                            className="inline-flex items-center gap-2 px-5 py-3 bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-bold rounded-xl transition border border-gray-200 shadow-xs"
-                        >
-                            <Trophy size={17} className="text-amber-500" /> Peringkat Warga
                         </Link>
                     </div>
                 </div>
