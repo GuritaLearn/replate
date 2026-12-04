@@ -4,7 +4,6 @@ import {
     ShoppingBasket,
     Leaf,
     Receipt,
-    Trophy,
     HelpCircle,
     Download,
     Menu,
@@ -41,7 +40,6 @@ export default function Navbar({ auth }) {
         { label: 'Marketplace', href: '/marketplace', icon: ShoppingBasket },
         { label: 'Dampak Desa', href: '/impact', icon: Leaf },
         { label: 'Laporan ESG', href: '/impact/report', icon: Receipt },
-        { label: 'Peringkat Warga', href: '/leaderboard', icon: Trophy },
         { label: 'FAQ', href: '/faq', icon: HelpCircle },
     ];
 
