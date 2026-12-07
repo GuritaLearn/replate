@@ -27,6 +27,7 @@ class ProfileController extends Controller
             'mustVerifyEmail' => $user instanceof MustVerifyEmail,
             'status' => session('status'),
             'verification' => $latestVerification,
+            'banyuwangiRegions' => config('banyuwangi_regions'),
         ]);
     }
 

@@ -257,14 +257,16 @@ function ImpactContent({ impact, topContributors = [] }) {
                 {villages.length > 0 ? (
                     <div className="divide-y divide-gray-100 border border-gray-100 rounded-2xl overflow-hidden">
                         {villages.map((v, idx) => (
-                            <div key={v.desa} className="p-4 sm:p-5 flex items-center justify-between hover:bg-gray-50 transition">
+                            <div key={JSON.stringify([v.kecamatan, v.desa])} className="p-4 sm:p-5 flex items-center justify-between hover:bg-gray-50 transition">
                                 <div className="flex items-center gap-3.5">
                                     <span className="w-8 h-8 rounded-xl bg-green-100 text-green-800 font-bold text-xs sm:text-sm flex items-center justify-center border border-green-200">
                                         {idx + 1}
                                     </span>
                                     <div>
                                         <p className="font-bold text-gray-900 text-sm sm:text-base">{v.desa}</p>
-                                        <p className="text-xs text-gray-500 font-medium mt-0.5">{v.count} aktivitas transaksi berhasil</p>
+                                        <p className="text-xs text-gray-500 font-medium mt-0.5">
+                                            {v.kecamatan ? `Kec. ${v.kecamatan} · ` : ''}{v.count} aktivitas transaksi berhasil
+                                        </p>
                                     </div>
                                 </div>
                                 <span className="font-extrabold text-green-800 text-sm sm:text-base bg-green-50 px-3.5 py-1.5 rounded-xl border border-green-200">

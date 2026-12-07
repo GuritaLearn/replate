@@ -368,7 +368,7 @@ export default function Show({ report, isReportedUser, isReporter, isAdmin }) {
                                 {targetUser?.desa && (
                                     <span className="flex items-center gap-2 text-xs sm:text-sm">
                                         <MapPin size={14} className="text-gray-500 shrink-0" />
-                                        Desa {targetUser.desa}, Kec. {targetUser.kecamatan || 'Bambanglipuro'}
+                                        Desa {targetUser.desa}{targetUser.kecamatan ? `, Kec. ${targetUser.kecamatan}` : ''}
                                     </span>
                                 )}
                                 {isAdmin && targetUser?.report_count > 0 && (

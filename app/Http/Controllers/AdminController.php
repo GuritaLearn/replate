@@ -429,6 +429,7 @@ class AdminController extends Controller
 
         return Inertia::render('Admin/Partners', [
             'partners' => $partners,
+            'banyuwangiRegions' => config('banyuwangi_regions'),
         ]);
     }
 
@@ -437,13 +438,14 @@ class AdminController extends Controller
      */
     public function storePartner(Request $request)
     {
+        $regions = config('banyuwangi_regions');
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8',
             'whatsapp_number' => 'nullable|string',
-            'desa' => 'nullable|string',
-            'kecamatan' => 'nullable|string',
+            'desa' => ['nullable', 'string', Rule::in($regions[$request->input('kecamatan')] ?? [])],
+            'kecamatan' => ['nullable', 'string', Rule::in(array_keys($regions))],
             'partner_type' => ['required', Rule::enum(PartnerType::class)],
             'capacity_description' => 'nullable|string',
         ]);

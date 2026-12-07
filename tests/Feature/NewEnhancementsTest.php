@@ -41,6 +41,36 @@ class NewEnhancementsTest extends TestCase
         $this->assertArrayHasKey('methane_avoided_kg', $esgData['metrics']);
     }
 
+    public function test_global_impact_keeps_same_named_villages_separate_by_district(): void
+    {
+        $seller = User::factory()->create();
+        $buyer = User::factory()->create();
+
+        foreach (['Wongsorejo', 'Blimbingsari'] as $kecamatan) {
+            $product = Product::factory()->create([
+                'user_id' => $seller->id,
+                'desa' => 'Watukebo',
+                'kecamatan' => $kecamatan,
+            ]);
+
+            Transaction::create([
+                'product_id' => $product->id,
+                'buyer_id' => $buyer->id,
+                'seller_id' => $seller->id,
+                'type' => TransactionType::SALE,
+                'status' => TransactionStatus::COMPLETED,
+            ]);
+        }
+
+        $villages = app(ImpactAnalyticsService::class)->getGlobalImpact()['villages'];
+
+        $this->assertCount(2, $villages);
+        $this->assertEqualsCanonicalizing(
+            ['Wongsorejo', 'Blimbingsari'],
+            array_column($villages, 'kecamatan')
+        );
+    }
+
     /**
      * Test User dapat menukar RePoin mandiri jika saldo mencukupi
      */
@@ -107,8 +137,8 @@ class NewEnhancementsTest extends TestCase
      */
     public function test_buy_product_creates_transaction_atomically(): void
     {
-        $seller = User::factory()->create(['role' => UserRole::USER, 'desa' => 'Maju Jaya', 'kecamatan' => 'Sukamaju']);
-        $buyer = User::factory()->create(['role' => UserRole::USER, 'desa' => 'Maju Jaya', 'kecamatan' => 'Sukamaju']);
+        $seller = User::factory()->create(['role' => UserRole::USER, 'desa' => 'Tukangkayu', 'kecamatan' => 'Banyuwangi']);
+        $buyer = User::factory()->create(['role' => UserRole::USER, 'desa' => 'Tukangkayu', 'kecamatan' => 'Banyuwangi']);
 
         $product = Product::create([
             'user_id' => $seller->id,
@@ -122,8 +152,8 @@ class NewEnhancementsTest extends TestCase
             'weight_grams' => 1500,
             'transaction_mode' => TransactionMode::SELL,
             'price' => 5000,
-            'desa' => 'Maju Jaya',
-            'kecamatan' => 'Sukamaju',
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
             'pickup_type' => \App\Enums\PickupType::RUMAH,
             'status' => ProductStatus::ACTIVE,
             'timeout_at' => now()->addDays(2),

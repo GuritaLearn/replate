@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Receipt,
     Search,
@@ -49,10 +49,16 @@ function formatRupiah(num) {
 }
 
 export default function Transactions({ transactions = [], filters = {}, periodCounts = {}, metrics = {} }) {
+    const { auth } = usePage().props;
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
     const [typeFilter, setTypeFilter] = useState(filters.type || 'all');
     const [periodFilter, setPeriodFilter] = useState(filters.period || 'all');
+    const adminLocation = [
+        auth?.user?.desa,
+        auth?.user?.kecamatan ? `Kecamatan ${auth.user.kecamatan}` : null,
+        'Kabupaten Banyuwangi',
+    ].filter(Boolean).join(', ');
 
     const handleFilterChange = (newPeriod, newStatus, newType, newSearch) => {
         const query = {};
@@ -96,15 +102,15 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
                         <div className="flex items-center gap-4">
                             <img src="/image/logo(2).png" alt="Replate Logo" className="h-12 w-auto object-contain" />
                             <div>
-                                <p className="text-[10px] font-bold tracking-widest text-gray-600 uppercase">PEMERINTAH KABUPATEN BANTUL • KECAMATAN BAMBANGLIPURO</p>
-                                <h1 className="text-base font-black text-gray-950 uppercase tracking-tight">BADAN USAHA MILIK DESA (BUMDes) SUMBERMULYO</h1>
+                                <p className="text-[10px] font-bold tracking-widest text-gray-600 uppercase">PEMERINTAH KABUPATEN BANYUWANGI</p>
+                                <h1 className="text-base font-black text-gray-950 uppercase tracking-tight">REKAP TRANSAKSI REPLATE</h1>
                                 <p className="text-[11px] font-bold text-emerald-800">Unit Pengelolaan Ketahanan Pangan & Ekonomi Sirkular (Replate Platform)</p>
-                                <p className="text-[9px] text-gray-500">Jl. Samas Km. 2, Sumbermulyo, Bambanglipuro, Bantul, D.I. Yogyakarta 55764 • bumdes@sumbermulyo.desa.id</p>
+                                <p className="text-[9px] text-gray-500">{adminLocation}</p>
                             </div>
                         </div>
                         <div className="text-right border-l-2 border-gray-300 pl-3">
                             <span className="inline-block px-2 py-0.5 bg-gray-900 text-white font-mono font-bold text-[9px] rounded">
-                                DOKUMEN AUDIT RESMI
+                                REKAP TRANSAKSI
                             </span>
                             <p className="text-[9px] font-mono text-gray-600 mt-1">NO: RPT-BUMDES/{new Date().getFullYear()}/{String(new Date().getMonth() + 1).padStart(2, '0')}/TX</p>
                             <p className="text-[9px] text-gray-500">Tgl Cetak: {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>

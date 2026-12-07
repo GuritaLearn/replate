@@ -419,7 +419,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                                             : `${product.quantity} ${product.unit}${product.weight_grams ? ` (Estimasi total: ${(product.weight_grams / 1000).toFixed(1)}kg)` : ''}`
                                     }
                                 />
-                                <InfoItem icon={MapPin} label="Lokasi" value={`${product.desa}, ${product.kecamatan || 'Bantul'}`} />
+                                <InfoItem icon={MapPin} label="Lokasi" value={`${product.desa}, ${product.kecamatan || 'Kecamatan belum diatur'}`} />
                                 <InfoItem icon={Clock} label="Sisa Waktu" value={`${formatTimeLeft(product.timeout_at)} lagi`} />
                                 <InfoItem icon={Tag} label="Kategori & Kondisi" value={`${categoryLabels[product.category]} · ${conditionLabels[product.condition]}`} />
                             </div>

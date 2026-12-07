@@ -5,7 +5,7 @@ import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
 import SellerVerificationSection from './Partials/SellerVerificationSection';
 
-export default function Edit({ mustVerifyEmail, status, verification }) {
+export default function Edit({ mustVerifyEmail, status, verification, banyuwangiRegions }) {
     const { auth } = usePage().props;
     const user = auth?.user;
     const isAdmin = user?.role === 'admin';
@@ -37,6 +37,7 @@ export default function Edit({ mustVerifyEmail, status, verification }) {
                         <UpdateProfileInformationForm
                             mustVerifyEmail={mustVerifyEmail}
                             status={status}
+                            banyuwangiRegions={banyuwangiRegions}
                         />
                     </div>
 

@@ -263,7 +263,9 @@ export default function Index({
     availableKecamatan = [],
     availableVillages = [],
     currentVillage = null,
+    currentKecamatan = null,
     userVillage = null,
+    userKecamatan = null,
     isUserVillage = false,
 }) {
     const { auth } = usePage().props;
@@ -273,6 +275,19 @@ export default function Index({
 
     function handleFilter(key, value) {
         router.get('/marketplace', { ...filters, [key]: value || undefined, page: undefined }, {
+            preserveState: true,
+            preserveScroll: true,
+        });
+    }
+
+    function handleVillageChange(value) {
+        if (value === 'all') {
+            handleFilter('desa', 'all');
+            return;
+        }
+
+        const [kecamatan, desa] = JSON.parse(value);
+        router.get('/marketplace', { ...filters, kecamatan, desa, page: undefined }, {
             preserveState: true,
             preserveScroll: true,
         });
@@ -299,6 +314,9 @@ export default function Index({
     const filteredVillages = filters.kecamatan
         ? availableVillages.filter((v) => v.kecamatan === filters.kecamatan)
         : availableVillages;
+    const selectedVillageValue = currentVillage && currentVillage !== 'all'
+        ? JSON.stringify([currentKecamatan || '', currentVillage])
+        : 'all';
 
     const Layout = isLoggedIn ? AppLayout : NavbarLayout;
 
@@ -315,7 +333,7 @@ export default function Index({
                             <h1 className="text-2xl font-bold text-gray-900">Katalog Pangan Tersedia</h1>
                             {currentVillage && currentVillage !== 'all' ? (
                                 <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1">
-                                    <MapPin size={12} /> Desa {currentVillage}
+                                    <MapPin size={12} /> Desa {currentVillage}{currentKecamatan ? `, Kec. ${currentKecamatan}` : ''}
                                     {isUserVillage && <span className="font-bold text-[10px] text-emerald-900 bg-emerald-200/80 px-1.5 py-0.2 rounded ml-0.5">Desa Saya</span>}
                                 </span>
                             ) : (
@@ -436,7 +454,7 @@ export default function Index({
                                                 router.get('/marketplace', {
                                                     ...filters,
                                                     kecamatan: newKec || undefined,
-                                                    desa: undefined, // reset desa when kecamatan changes
+                                                    desa: newKec ? 'all' : undefined,
                                                     page: undefined,
                                                 }, {
                                                     preserveState: true,
@@ -462,19 +480,24 @@ export default function Index({
                                     </p>
                                     <div className="relative">
                                         <select
-                                            value={filters.desa || (currentVillage !== 'all' ? currentVillage : '') || ''}
-                                            onChange={(e) => handleFilter('desa', e.target.value)}
+                                            value={selectedVillageValue}
+                                            onChange={(e) => handleVillageChange(e.target.value)}
                                             aria-label="Filter berdasarkan desa atau kelurahan"
                                             className="w-full appearance-none pl-3 pr-8 py-2.5 border border-gray-300 rounded-xl text-xs text-gray-800 bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 cursor-pointer"
                                         >
                                             <option value="all">Semua Desa</option>
                                             {userVillage && (
-                                                <option value={userVillage}>📍 Desa Saya ({userVillage})</option>
+                                                <option value={JSON.stringify([userKecamatan || '', userVillage])}>
+                                                    Desa Saya ({userVillage})
+                                                </option>
                                             )}
                                             {filteredVillages
-                                                .filter((v) => v.desa !== userVillage)
+                                                .filter((v) => v.desa !== userVillage || v.kecamatan !== userKecamatan)
                                                 .map((v) => (
-                                                    <option key={v.desa} value={v.desa}>
+                                                    <option
+                                                        key={JSON.stringify([v.kecamatan, v.desa])}
+                                                        value={JSON.stringify([v.kecamatan, v.desa])}
+                                                    >
                                                         Desa {v.desa} ({v.kecamatan})
                                                     </option>
                                                 ))}

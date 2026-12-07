@@ -4,7 +4,14 @@ import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Eye, EyeOff, MapPin, Loader2, CheckCircle2, AlertCircle, User, Mail, Phone, Building, Home, Lock, UserPlus } from 'lucide-react';
 
-export default function Register() {
+function normalizeRegionName(value) {
+    return String(value || '')
+        .replace(/^(desa|kelurahan|kecamatan)\s+/i, '')
+        .trim()
+        .toLocaleLowerCase('id-ID');
+}
+
+export default function Register({ banyuwangiRegions = {} }) {
     const [showPassword, setShowPassword] = useState(false);
     const [showPasswordConfirmation, setShowPasswordConfirmation] = useState(false);
 
@@ -51,10 +58,21 @@ export default function Register() {
                     const result = await res.json();
                     const addr = result.address || {};
 
-                    // Ekstraksi desa / kelurahan (di wilayah perkotaan sering tercatat sebagai suburb/quarter)
-                    const detectedDesa = addr.village || addr.suburb || addr.quarter || addr.neighbourhood || addr.hamlet || '';
-                    // Ekstraksi kecamatan
-                    const detectedKecamatan = addr.city_district || addr.district || addr.municipality || addr.suburb || addr.town || '';
+                    const districtNames = Object.keys(banyuwangiRegions);
+                    const rawDistrict = addr.city_district || addr.district || addr.municipality || addr.town || '';
+                    const rawVillage = addr.village || addr.suburb || addr.quarter || addr.neighbourhood || addr.hamlet || '';
+                    const matchedDistrict = districtNames.find(
+                        (district) => normalizeRegionName(district) === normalizeRegionName(rawDistrict)
+                    );
+                    const matchingVillages = Object.entries(banyuwangiRegions)
+                        .flatMap(([kecamatan, villages]) => villages
+                            .filter((desa) => normalizeRegionName(desa) === normalizeRegionName(rawVillage))
+                            .map((desa) => ({ desa, kecamatan })));
+                    const matchedVillage = matchedDistrict
+                        ? matchingVillages.find((location) => location.kecamatan === matchedDistrict)
+                        : matchingVillages.length === 1 ? matchingVillages[0] : null;
+                    const detectedDesa = matchedVillage?.desa || '';
+                    const detectedKecamatan = matchedDistrict || matchedVillage?.kecamatan || '';
 
                     // Ekstraksi alamat jalan / dusun
                     const street = addr.road || addr.pedestrian || '';
@@ -63,22 +81,25 @@ export default function Register() {
                     const roadPart = [street, houseNo, hamlet].filter(Boolean).join(', ');
                     const fullAddr = roadPart || result.display_name?.split(',').slice(0, 3).join(',') || '';
 
-                    setData((prev) => ({
-                        ...prev,
-                        desa: detectedDesa || prev.desa,
-                        kecamatan: detectedKecamatan || prev.kecamatan,
-                        address: fullAddr || prev.address,
-                    }));
+                    setData((prev) => {
+                        const nextKecamatan = detectedKecamatan || prev.kecamatan;
+                        return {
+                            ...prev,
+                            desa: detectedDesa || (detectedKecamatan && detectedKecamatan !== prev.kecamatan ? '' : prev.desa),
+                            kecamatan: nextKecamatan,
+                            address: fullAddr || prev.address,
+                        };
+                    });
 
                     if (detectedDesa) {
                         setLocationSuccess(
-                            `Terdeteksi: Desa ${detectedDesa}${detectedKecamatan ? ', Kec. ' + detectedKecamatan : ''}. Jika di laptop titik jaringan meleset, silakan ketik manual nama desamu di bawah.`
+                            `Terdeteksi: Desa ${detectedDesa}, Kec. ${detectedKecamatan}. Periksa kembali lokasi sebelum melanjutkan.`
                         );
                     } else {
-                        setLocationSuccess('Koordinat lokasi terbaca. Silakan lengkapi nama desa dan alamatmu di bawah.');
+                        setLocationSuccess('Koordinat terbaca, tetapi wilayah Banyuwangi belum cocok. Pilih kecamatan dan desa secara manual.');
                     }
                 } catch {
-                    setLocationError('Gagal membaca nama wilayah dari jaringan. Silakan ketik nama desa dan kecamatan Anda secara langsung.');
+                    setLocationError('Gagal membaca nama wilayah dari jaringan. Pilih kecamatan dan desa atau kelurahan secara manual.');
                 } finally {
                     setDetectingLocation(false);
                 }
@@ -86,9 +107,9 @@ export default function Register() {
             (err) => {
                 setDetectingLocation(false);
                 if (err.code === err.PERMISSION_DENIED) {
-                    setLocationError('Izin akses lokasi ditolak di browser. Silakan ketik nama desa dan alamat Anda secara manual.');
+                    setLocationError('Izin akses lokasi ditolak. Pilih kecamatan dan desa atau kelurahan, lalu isi alamat secara manual.');
                 } else {
-                    setLocationError('Sinyal lokasi tidak terjangkau. Silakan ketik manual.');
+                    setLocationError('Lokasi tidak terjangkau. Pilih kecamatan dan desa atau kelurahan secara manual.');
                 }
             },
             { timeout: 10000, enableHighAccuracy: true }
@@ -239,42 +260,41 @@ export default function Register() {
                     {/* Grid Desa & Kecamatan */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                         <div>
-                            <label className="block text-xs font-semibold text-stone-700 mb-1">
-                                Desa / Kelurahan <span className="text-red-500">*</span>
-                            </label>
-                            <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                                    <Building size={15} />
-                                </div>
-                                <input
-                                    type="text"
-                                    value={data.desa}
-                                    onChange={(e) => setData('desa', e.target.value)}
-                                    className="w-full bg-white pl-9 pr-3 py-2 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-stone-400"
-                                    placeholder="Contoh: Sumbermulyo"
-                                    required
-                                />
-                            </div>
-                            <InputError message={errors.desa} className="mt-1" />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-semibold text-stone-700 mb-1">
+                            <label htmlFor="register-kecamatan" className="block text-xs font-semibold text-stone-700 mb-1">
                                 Kecamatan <span className="text-red-500">*</span>
                             </label>
-                            <div className="relative">
-                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
-                                    <Building size={15} />
-                                </div>
-                                <input
-                                    type="text"
-                                    value={data.kecamatan}
-                                    onChange={(e) => setData('kecamatan', e.target.value)}
-                                    className="w-full bg-white pl-9 pr-3 py-2 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-stone-400"
-                                    placeholder="Contoh: Bambanglipuro"
-                                    required
-                                />
-                            </div>
+                            <select
+                                id="register-kecamatan"
+                                value={data.kecamatan}
+                                onChange={(e) => setData((prev) => ({ ...prev, kecamatan: e.target.value, desa: '' }))}
+                                className="w-full min-h-[44px] bg-white px-3 py-2 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition"
+                                required
+                            >
+                                <option value="">Pilih kecamatan</option>
+                                {Object.keys(banyuwangiRegions).map((kecamatan) => (
+                                    <option key={kecamatan} value={kecamatan}>{kecamatan}</option>
+                                ))}
+                            </select>
                             <InputError message={errors.kecamatan} className="mt-1" />
+                        </div>
+                        <div>
+                            <label htmlFor="register-desa" className="block text-xs font-semibold text-stone-700 mb-1">
+                                Desa / Kelurahan <span className="text-red-500">*</span>
+                            </label>
+                            <select
+                                id="register-desa"
+                                value={data.desa}
+                                onChange={(e) => setData('desa', e.target.value)}
+                                disabled={!data.kecamatan}
+                                className="w-full min-h-[44px] bg-white px-3 py-2 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition disabled:bg-stone-100"
+                                required
+                            >
+                                <option value="">Pilih desa atau kelurahan</option>
+                                {(banyuwangiRegions[data.kecamatan] || []).map((desa) => (
+                                    <option key={desa} value={desa}>{desa}</option>
+                                ))}
+                            </select>
+                            <InputError message={errors.desa} className="mt-1" />
                         </div>
                     </div>
 

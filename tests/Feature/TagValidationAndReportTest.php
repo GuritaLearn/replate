@@ -28,8 +28,8 @@ class TagValidationAndReportTest extends TestCase
         Storage::fake('public');
         $user = User::factory()->create([
             'role' => UserRole::VERIFIED_SELLER,
-            'desa' => 'Maju Jaya',
-            'kecamatan' => 'Sukamaju',
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
         ]);
 
         $response = $this->actingAs($user)->post(route('products.store'), [
@@ -59,8 +59,8 @@ class TagValidationAndReportTest extends TestCase
         Storage::fake('public');
         $user = User::factory()->create([
             'role' => UserRole::VERIFIED_SELLER,
-            'desa' => 'Maju Jaya',
-            'kecamatan' => 'Sukamaju',
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
         ]);
 
         $response = $this->actingAs($user)->post(route('products.store'), [

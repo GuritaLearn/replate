@@ -25,9 +25,9 @@ class DatabaseSeeder extends Seeder
                 'name' => $adminName,
                 'password' => Hash::make($adminPassword),
                 'role' => 'admin',
-                'desa' => 'Sumbermulyo',
-                'kecamatan' => 'Bambanglipuro',
-                'address' => 'Kantor BUMDes Sumbermulyo, Jl. Desa No. 1',
+                'desa' => 'Tukangkayu',
+                'kecamatan' => 'Banyuwangi',
+                'address' => 'Kelurahan Tukangkayu, Kecamatan Banyuwangi',
                 'email_verified_at' => now(),
             ]
         );

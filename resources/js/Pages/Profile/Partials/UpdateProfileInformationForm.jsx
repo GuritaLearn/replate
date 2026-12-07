@@ -1,6 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 
-export default function UpdateProfileInformationForm({ mustVerifyEmail, status, className = '' }) {
+export default function UpdateProfileInformationForm({ mustVerifyEmail, status, banyuwangiRegions = {}, className = '' }) {
     const user = usePage().props.auth.user;
 
     const { data, setData, patch, errors, processing } = useForm({
@@ -61,26 +61,35 @@ export default function UpdateProfileInformationForm({ mustVerifyEmail, status, 
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">Desa *</label>
-                        <input
-                            type="text"
-                            value={data.desa}
-                            onChange={(e) => setData('desa', e.target.value)}
-                            className="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-600 focus:ring-0"
-                            placeholder="Sumbermulyo"
-                        />
-                        {errors.desa && <p className="text-red-600 text-xs mt-1">{errors.desa}</p>}
+                        <label htmlFor="profile-kecamatan" className="block text-xs font-semibold text-gray-700 mb-1">Kecamatan</label>
+                        <select
+                            id="profile-kecamatan"
+                            value={data.kecamatan}
+                            onChange={(e) => setData((prev) => ({ ...prev, kecamatan: e.target.value, desa: '' }))}
+                            className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-600 focus:ring-0"
+                        >
+                            <option value="">Pilih kecamatan</option>
+                            {Object.keys(banyuwangiRegions).map((kecamatan) => (
+                                <option key={kecamatan} value={kecamatan}>{kecamatan}</option>
+                            ))}
+                        </select>
+                        {errors.kecamatan && <p className="text-red-600 text-xs mt-1">{errors.kecamatan}</p>}
                     </div>
                     <div>
-                        <label className="block text-xs font-semibold text-gray-700 mb-1">Kecamatan *</label>
-                        <input
-                            type="text"
-                            value={data.kecamatan}
-                            onChange={(e) => setData('kecamatan', e.target.value)}
-                            className="w-full border border-gray-300 rounded-lg px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-600 focus:ring-0"
-                            placeholder="Bambanglipuro"
-                        />
-                        {errors.kecamatan && <p className="text-red-600 text-xs mt-1">{errors.kecamatan}</p>}
+                        <label htmlFor="profile-desa" className="block text-xs font-semibold text-gray-700 mb-1">Desa / Kelurahan</label>
+                        <select
+                            id="profile-desa"
+                            value={data.desa}
+                            onChange={(e) => setData('desa', e.target.value)}
+                            disabled={!data.kecamatan}
+                            className="w-full min-h-[44px] border border-gray-300 rounded-lg px-3.5 py-2 text-xs focus:outline-none focus:border-emerald-600 focus:ring-0"
+                        >
+                            <option value="">Pilih desa atau kelurahan</option>
+                            {(banyuwangiRegions[data.kecamatan] || []).map((desa) => (
+                                <option key={desa} value={desa}>{desa}</option>
+                            ))}
+                        </select>
+                        {errors.desa && <p className="text-red-600 text-xs mt-1">{errors.desa}</p>}
                     </div>
                 </div>
 

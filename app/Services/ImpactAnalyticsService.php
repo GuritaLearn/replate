@@ -110,14 +110,15 @@ class ImpactAnalyticsService
             ->join('products', 'transactions.product_id', '=', 'products.id')
             ->whereNotNull('products.desa')
             ->where('products.desa', '!=', '')
-            ->select('products.desa', DB::raw('SUM(products.weight_grams) as total_weight'), DB::raw('COUNT(transactions.id) as count'))
-            ->groupBy('products.desa')
+            ->select('products.desa', 'products.kecamatan', DB::raw('SUM(products.weight_grams) as total_weight'), DB::raw('COUNT(transactions.id) as count'))
+            ->groupBy('products.desa', 'products.kecamatan')
             ->orderByDesc('total_weight')
             ->limit(6)
             ->get()
             ->map(function ($item) {
                 return [
                     'desa' => $item->desa,
+                    'kecamatan' => $item->kecamatan,
                     'weight_kg' => round($item->total_weight / 1000, 1),
                     'count' => $item->count,
                 ];

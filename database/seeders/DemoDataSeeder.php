@@ -16,6 +16,10 @@ use Carbon\Carbon;
 
 class DemoDataSeeder extends Seeder
 {
+    private const DEMO_DESA = 'Tukangkayu';
+    private const DEMO_KECAMATAN = 'Banyuwangi';
+    private const DEMO_ADDRESS = 'Kelurahan Tukangkayu, Kecamatan Banyuwangi';
+
     public function run(): void
     {
         // ============================================
@@ -28,9 +32,9 @@ class DemoDataSeeder extends Seeder
                 'name' => 'Admin BUMDes',
                 'password' => Hash::make('password'),
                 'role' => 'admin',
-                'desa' => 'Sumbermulyo',
-                'kecamatan' => 'Bambanglipuro',
-                'address' => 'Kantor BUMDes Sumbermulyo, Jl. Desa No. 1',
+                'desa' => self::DEMO_DESA,
+                'kecamatan' => self::DEMO_KECAMATAN,
+                'address' => self::DEMO_ADDRESS,
                 'email_verified_at' => now(),
             ]
         );
@@ -40,10 +44,10 @@ class DemoDataSeeder extends Seeder
             'email' => 'seller@replate.com',
             'password' => Hash::make('password'),
             'role' => 'verified_seller',
-            'desa' => 'Sumbermulyo',
-            'kecamatan' => 'Bambanglipuro',
+            'desa' => self::DEMO_DESA,
+            'kecamatan' => self::DEMO_KECAMATAN,
             'whatsapp_number' => '628987654321',
-            'address' => 'Jl. Kebun Kompos RT 05/RW 02, belakang balai desa',
+            'address' => self::DEMO_ADDRESS,
         ]);
 
         // Partners
@@ -52,10 +56,10 @@ class DemoDataSeeder extends Seeder
             'email' => 'partner@replate.com',
             'password' => Hash::make('password'),
             'role' => 'partner',
-            'desa' => 'Sumbermulyo',
-            'kecamatan' => 'Bambanglipuro',
+            'desa' => self::DEMO_DESA,
+            'kecamatan' => self::DEMO_KECAMATAN,
             'whatsapp_number' => '628111222333',
-            'address' => 'Dusun Krajan RT 01/RW 03, kandang sapi pojok timur',
+            'address' => self::DEMO_ADDRESS,
         ]);
         PartnerProfile::create([
             'user_id' => $partner1->id,
@@ -71,10 +75,10 @@ class DemoDataSeeder extends Seeder
             'email' => 'kompos@replate.com',
             'password' => Hash::make('password'),
             'role' => 'partner',
-            'desa' => 'Mulyodadi',
-            'kecamatan' => 'Bambanglipuro',
+            'desa' => self::DEMO_DESA,
+            'kecamatan' => self::DEMO_KECAMATAN,
             'whatsapp_number' => '628222333444',
-            'address' => 'Jl. Kompos Desa, samping sawah barat',
+            'address' => self::DEMO_ADDRESS,
         ]);
         PartnerProfile::create([
             'user_id' => $partner2->id,
@@ -90,10 +94,10 @@ class DemoDataSeeder extends Seeder
             'email' => 'maggot@replate.com',
             'password' => Hash::make('password'),
             'role' => 'partner',
-            'desa' => 'Sumbermulyo',
-            'kecamatan' => 'Bambanglipuro',
+            'desa' => self::DEMO_DESA,
+            'kecamatan' => self::DEMO_KECAMATAN,
             'whatsapp_number' => '628333444555',
-            'address' => 'Dusun Ngemplak RT 02/RW 01, rumah pagar hijau',
+            'address' => self::DEMO_ADDRESS,
         ]);
         PartnerProfile::create([
             'user_id' => $partner3->id,
@@ -107,21 +111,21 @@ class DemoDataSeeder extends Seeder
         // Regular users
         $users = [];
         $userData = [
-            ['name' => 'Warga Budiman', 'email' => 'user@replate.com', 'desa' => 'Sumbermulyo', 'kecamatan' => 'Bambanglipuro', 'address' => 'Dusun Krajan RT 03/RW 01, rumah cat biru'],
-            ['name' => 'Ibu Sari', 'email' => 'sari@replate.com', 'desa' => 'Sumbermulyo', 'kecamatan' => 'Bambanglipuro', 'address' => 'Gang Mangga No. 12, depan toko kelontong'],
-            ['name' => 'Pak Joko', 'email' => 'joko@replate.com', 'desa' => 'Mulyodadi', 'kecamatan' => 'Bambanglipuro', 'address' => 'Dusun Karanglo RT 04/RW 02, rumah pojok pertigaan'],
-            ['name' => 'Mbak Dewi', 'email' => 'dewi@replate.com', 'desa' => 'Sumbermulyo', 'kecamatan' => 'Bambanglipuro', 'address' => 'Jl. Mawar No. 7, sebelah pos ronda'],
-            ['name' => 'Warung Barokah', 'email' => 'barokah@replate.com', 'desa' => 'Mulyodadi', 'kecamatan' => 'Bambanglipuro', 'address' => 'Jl. Raya Mulyodadi No. 12, depan lapangan'],
-            ['name' => 'Katering Bu Ning', 'email' => 'ning@replate.com', 'desa' => 'Sumbermulyo', 'kecamatan' => 'Bambanglipuro', 'address' => 'Dusun Krajan RT 02/RW 01, rumah pagar putih'],
-            ['name' => 'Toko Roti Makmur', 'email' => 'roti@replate.com', 'desa' => 'Mulyodadi', 'kecamatan' => 'Bambanglipuro', 'address' => 'Jl. Raya Mulyodadi No. 5, depan pasar desa'],
-            ['name' => 'Pak Hadi', 'email' => 'hadi@replate.com', 'desa' => 'Sumbermulyo', 'kecamatan' => 'Bambanglipuro', 'address' => 'Dusun Ngemplak RT 01/RW 02, belakang mushola'],
-            ['name' => 'Ibu Ratna', 'email' => 'ratna@replate.com', 'desa' => 'Mulyodadi', 'kecamatan' => 'Bambanglipuro', 'address' => 'Gang Kenanga No. 3, samping TK'],
-            ['name' => 'Minimarket Sejahtera', 'email' => 'sejahtera@replate.com', 'desa' => 'Sumbermulyo', 'kecamatan' => 'Bambanglipuro', 'address' => 'Jl. Desa Sumbermulyo No. 8, depan balai desa'],
-            ['name' => 'Pak Agus Tani', 'email' => 'agus@replate.com', 'desa' => 'Mulyodadi', 'kecamatan' => 'Bambanglipuro', 'address' => 'Dusun Karanglo RT 03/RW 01, rumah dekat sawah'],
-            ['name' => 'Bu Endang', 'email' => 'endang@replate.com', 'desa' => 'Sumbermulyo', 'kecamatan' => 'Bambanglipuro', 'address' => 'Gang Melati No. 9, samping warung Bu Tin'],
-            ['name' => 'Restoran Padang Bundo', 'email' => 'bundo@replate.com', 'desa' => 'Sumbermulyo', 'kecamatan' => 'Bambanglipuro', 'address' => 'Jl. Desa Sumbermulyo No. 15, depan kantor pos'],
-            ['name' => 'Mas Rendi', 'email' => 'rendi@replate.com', 'desa' => 'Mulyodadi', 'kecamatan' => 'Bambanglipuro', 'address' => 'Dusun Karanglo RT 02/RW 03, rumah cat kuning'],
-            ['name' => 'Ibu Wati', 'email' => 'wati@replate.com', 'desa' => 'Sumbermulyo', 'kecamatan' => 'Bambanglipuro', 'address' => 'Dusun Krajan RT 04/RW 02, rumah dekat jembatan'],
+            ['name' => 'Warga Budiman', 'email' => 'user@replate.com'],
+            ['name' => 'Ibu Sari', 'email' => 'sari@replate.com'],
+            ['name' => 'Pak Joko', 'email' => 'joko@replate.com'],
+            ['name' => 'Mbak Dewi', 'email' => 'dewi@replate.com'],
+            ['name' => 'Warung Barokah', 'email' => 'barokah@replate.com'],
+            ['name' => 'Katering Bu Ning', 'email' => 'ning@replate.com'],
+            ['name' => 'Toko Roti Makmur', 'email' => 'roti@replate.com'],
+            ['name' => 'Pak Hadi', 'email' => 'hadi@replate.com'],
+            ['name' => 'Ibu Ratna', 'email' => 'ratna@replate.com'],
+            ['name' => 'Minimarket Sejahtera', 'email' => 'sejahtera@replate.com'],
+            ['name' => 'Pak Agus Tani', 'email' => 'agus@replate.com'],
+            ['name' => 'Bu Endang', 'email' => 'endang@replate.com'],
+            ['name' => 'Restoran Padang Bundo', 'email' => 'bundo@replate.com'],
+            ['name' => 'Mas Rendi', 'email' => 'rendi@replate.com'],
+            ['name' => 'Ibu Wati', 'email' => 'wati@replate.com'],
         ];
 
         foreach ($userData as $u) {
@@ -130,9 +134,9 @@ class DemoDataSeeder extends Seeder
                 'email' => $u['email'],
                 'password' => Hash::make('password'),
                 'role' => 'user',
-                'desa' => $u['desa'],
-                'kecamatan' => $u['kecamatan'],
-                'address' => $u['address'],
+                'desa' => self::DEMO_DESA,
+                'kecamatan' => self::DEMO_KECAMATAN,
+                'address' => self::DEMO_ADDRESS,
                 'whatsapp_number' => '6281' . rand(10000000, 99999999),
             ]);
         }
@@ -148,7 +152,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'mentah', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 7500, 'quantity' => 25, 'unit' => 'kotak',
                 'mode' => 'sell_and_barter', 'price' => 8000, 'barter' => 'Beras, telur, atau hasil kebun',
-                'pickup_type' => 'rumah', 'pickup_address' => 'Rumah Pak Budiman, Dusun Krajan RT 03/RW 01, rumah cat biru',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Ambil sebelum jam 5 sore, ketuk pintu atau WA dulu',
                 'hours' => 36,
             ],
@@ -158,7 +162,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'mentah', 'condition' => 'layak_olah',
                 'weight_grams' => 3000, 'quantity' => 3, 'unit' => 'kg',
                 'mode' => 'sell', 'price' => 3000, 'barter' => null,
-                'pickup_type' => 'drop_point', 'pickup_address' => 'Pos BUMDes Sumbermulyo, Jl. Desa No. 1',
+                'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Sudah dititipkan di pos sejak jam 10 pagi',
                 'hours' => 96,
             ],
@@ -168,7 +172,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'mentah', 'condition' => 'layak_pakan_kompos',
                 'weight_grams' => 5000, 'quantity' => 5, 'unit' => 'kg',
                 'mode' => 'donate', 'price' => null, 'barter' => null,
-                'pickup_type' => 'rumah', 'pickup_address' => 'Warung Barokah, Jl. Raya Mulyodadi No. 12',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Langsung ambil di warung, buka sampai jam 8 malam',
                 'hours' => 120,
             ],
@@ -178,7 +182,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'mentah', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 4000, 'quantity' => 15, 'unit' => 'porsi',
                 'mode' => 'sell_and_barter', 'price' => 6000, 'barter' => 'Beras 1kg atau telur per porsi',
-                'pickup_type' => 'rumah', 'pickup_address' => 'Rumah Bu Ning, Dusun Krajan RT 02/RW 01, pagar putih',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'WA dulu sebelum datang, bisa antar kalau dekat',
                 'hours' => 24,
             ],
@@ -188,7 +192,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'mentah', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 2500, 'quantity' => 15, 'unit' => 'bungkus',
                 'mode' => 'sell', 'price' => 3000, 'barter' => null,
-                'pickup_type' => 'rumah', 'pickup_address' => 'Toko Roti Makmur, Jl. Raya Mulyodadi No. 5',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Buka jam 7 pagi - 9 malam',
                 'hours' => 18,
             ],
@@ -198,7 +202,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'hasil_bumi', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 10000, 'quantity' => 10, 'unit' => 'kg',
                 'mode' => 'barter', 'price' => null, 'barter' => 'Beras, gula, minyak goreng, atau telur',
-                'pickup_type' => 'drop_point', 'pickup_address' => 'Pos BUMDes Sumbermulyo, Jl. Desa No. 1',
+                'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Sudah dititipkan pagi ini',
                 'hours' => 72,
             ],
@@ -208,7 +212,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'mentah', 'condition' => 'layak_pakan_kompos',
                 'weight_grams' => 6000, 'quantity' => 2, 'unit' => 'kg',
                 'mode' => 'donate', 'price' => null, 'barter' => null,
-                'pickup_type' => 'rumah', 'pickup_address' => 'Rumah Pak Hadi, Dusun Ngemplak RT 01/RW 02',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Ditaruh di depan pagar dalam plastik hitam',
                 'hours' => 144,
             ],
@@ -218,7 +222,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'hasil_bumi', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 15000, 'quantity' => 15, 'unit' => 'kg',
                 'mode' => 'sell_and_barter', 'price' => 5000, 'barter' => 'Beras, minyak goreng, gula, atau tepung',
-                'pickup_type' => 'drop_point', 'pickup_address' => 'Pos BUMDes Sumbermulyo, Jl. Desa No. 1',
+                'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Dititipkan jam 8 pagi, ambil sebelum sore',
                 'hours' => 60,
             ],
@@ -228,7 +232,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'mentah', 'condition' => 'layak_olah',
                 'weight_grams' => 4000, 'quantity' => 13, 'unit' => 'pcs',
                 'mode' => 'sell', 'price' => 1500, 'barter' => null,
-                'pickup_type' => 'rumah', 'pickup_address' => 'Minimarket Sejahtera, Jl. Desa Sumbermulyo No. 8',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Ambil di belakang toko, bilang ke kasir',
                 'hours' => 48,
             ],
@@ -238,7 +242,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'mentah', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 3000, 'quantity' => 10, 'unit' => 'porsi',
                 'mode' => 'sell_and_barter', 'price' => 7000, 'barter' => 'Beras atau sayuran segar',
-                'pickup_type' => 'rumah', 'pickup_address' => 'RM Padang Bundo, Jl. Desa Sumbermulyo No. 15',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Ambil sebelum jam 9 malam, restoran tutup jam 10',
                 'hours' => 12,
             ],
@@ -248,7 +252,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'mentah', 'condition' => 'layak_olah',
                 'weight_grams' => 3000, 'quantity' => 3, 'unit' => 'kg',
                 'mode' => 'sell', 'price' => 4000, 'barter' => null,
-                'pickup_type' => 'rumah', 'pickup_address' => 'Rumah Mbak Dewi, Jl. Mawar No. 7',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'WA dulu ya, kadang tidak di rumah',
                 'hours' => 20,
             ],
@@ -258,7 +262,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'hasil_bumi', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 2000, 'quantity' => 50, 'unit' => 'pcs',
                 'mode' => 'barter', 'price' => null, 'barter' => 'Apa saja hasil kebun',
-                'pickup_type' => 'rumah', 'pickup_address' => 'Rumah Bu Endang, Gang Melati No. 9',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Langsung ambil di kebun belakang, bilang ke Bu Endang',
                 'hours' => 96,
             ],
@@ -272,7 +276,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'olahan', 'condition' => 'layak_pakan_kompos',
                 'weight_grams' => 10000, 'quantity' => 10, 'unit' => 'kg',
                 'mode' => 'sell_and_barter', 'price' => 2500, 'barter' => 'Sisa sayuran/buah untuk bahan kompos berikutnya',
-                'pickup_type' => 'rumah', 'pickup_address' => 'UMKM Berkah Kompos, Jl. Kebun Kompos RT 05/RW 02',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Buka setiap hari jam 8-5, bisa antar kalau beli banyak',
                 'hours' => 720,
             ],
@@ -282,7 +286,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'olahan', 'condition' => 'layak_pakan_kompos',
                 'weight_grams' => 5000, 'quantity' => 5, 'unit' => 'liter',
                 'mode' => 'sell', 'price' => 6000, 'barter' => null,
-                'pickup_type' => 'drop_point', 'pickup_address' => 'Pos BUMDes Sumbermulyo, Jl. Desa No. 1',
+                'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Sudah dititipkan, bilang nama ke petugas pos',
                 'hours' => 720,
             ],

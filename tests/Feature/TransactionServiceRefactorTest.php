@@ -95,7 +95,7 @@ class TransactionServiceRefactorTest extends TestCase
             'address' => 'Gedung Serbaguna RW 05',
         ]);
 
-        $seller = User::factory()->create(['desa' => 'Sukamaju']);
+        $seller = User::factory()->create(['desa' => 'Tukangkayu', 'kecamatan' => 'Banyuwangi']);
         $buyer = User::factory()->create();
         $partnerUser = User::factory()->create(['role' => UserRole::PARTNER]);
 
@@ -109,7 +109,8 @@ class TransactionServiceRefactorTest extends TestCase
 
         $product = Product::factory()->create([
             'user_id' => $seller->id,
-            'desa' => 'Sukamaju',
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
             'status' => ProductStatus::ACTIVE,
             'condition' => ProductCondition::LAYAK_PAKAN_KOMPOS,
             'weight_grams' => 2000,

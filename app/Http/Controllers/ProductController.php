@@ -32,8 +32,9 @@ class ProductController extends Controller
     {
         $user = $request->user();
         $userVillage = $user?->desa;
+        $userKecamatan = $user?->kecamatan;
 
-        // Ambil daftar semua desa unik yang memiliki produk aktif
+        // Ambil pasangan desa dan kecamatan unik yang memiliki produk aktif
         $availableVillages = Product::whereIn('status', [
                 ProductStatus::ACTIVE,
                 ProductStatus::TIMEOUT_STAGE_1,
@@ -43,6 +44,7 @@ class ProductController extends Controller
             ->where('desa', '!=', '')
             ->select('desa', 'kecamatan')
             ->distinct()
+            ->orderBy('kecamatan')
             ->orderBy('desa')
             ->get();
 
@@ -53,6 +55,7 @@ class ProductController extends Controller
         $selectedVillage = $request->input('desa');
         $selectedKecamatan = $request->input('kecamatan');
         $currentVillage = null;
+        $currentKecamatan = $selectedKecamatan;
 
         if ($selectedVillage !== null && $selectedVillage !== '') {
             $currentVillage = $selectedVillage;
@@ -65,6 +68,10 @@ class ProductController extends Controller
             $currentVillage = 'all';
         }
 
+        if (! $currentKecamatan && $userVillage && $currentVillage === $userVillage) {
+            $currentKecamatan = $userKecamatan;
+        }
+
         $query = Product::with('user')
             ->whereIn('status', [
                 ProductStatus::ACTIVE,
@@ -75,6 +82,10 @@ class ProductController extends Controller
         // Kunci produk ke desa setempat (kecuali 'all' atau kosong)
         if ($currentVillage && $currentVillage !== 'all') {
             $query->where('desa', $currentVillage);
+        }
+
+        if ($currentKecamatan) {
+            $query->where('kecamatan', $currentKecamatan);
         }
 
         // Filter berdasarkan kategori
@@ -90,11 +101,6 @@ class ProductController extends Controller
         // Filter berdasarkan mode transaksi
         if ($request->filled('mode')) {
             $query->where('transaction_mode', $request->mode);
-        }
-
-        // Filter berdasarkan kecamatan
-        if ($request->filled('kecamatan')) {
-            $query->where('kecamatan', $request->kecamatan);
         }
 
         // Search berdasarkan judul
@@ -131,8 +137,12 @@ class ProductController extends Controller
             'availableKecamatan'  => $availableKecamatan,
             'availableVillages'   => $availableVillages,
             'currentVillage'      => $currentVillage,
+            'currentKecamatan'    => $currentKecamatan,
             'userVillage'         => $userVillage,
-            'isUserVillage'       => $userVillage && ($currentVillage === $userVillage),
+            'userKecamatan'       => $userKecamatan,
+            'isUserVillage'       => $userVillage
+                && $currentVillage === $userVillage
+                && $currentKecamatan === $userKecamatan,
         ]);
     }
 

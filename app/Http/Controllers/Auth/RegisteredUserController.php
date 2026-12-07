@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,17 +22,8 @@ class RegisteredUserController extends Controller
      */
     public function create(): Response
     {
-        // Ambil daftar desa & kecamatan unik yang sudah ada di database sebagai referensi
-        $activeVillages = User::whereNotNull('desa')
-            ->whereNotNull('kecamatan')
-            ->select('desa', 'kecamatan')
-            ->distinct()
-            ->orderBy('kecamatan')
-            ->orderBy('desa')
-            ->get();
-
         return Inertia::render('Auth/Register', [
-            'activeVillages' => $activeVillages,
+            'banyuwangiRegions' => config('banyuwangi_regions'),
         ]);
     }
 
@@ -42,12 +34,13 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $regions = config('banyuwangi_regions');
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'desa' => 'required|string|max:255',
-            'kecamatan' => 'required|string|max:255',
+            'desa' => ['required', 'string', Rule::in($regions[$request->input('kecamatan')] ?? [])],
+            'kecamatan' => ['required', 'string', Rule::in(array_keys($regions))],
             'address' => 'required|string|max:500',
             'whatsapp_number' => 'nullable|string|max:20',
         ]);

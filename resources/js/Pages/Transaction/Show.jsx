@@ -165,7 +165,7 @@ export default function Show({ transaction, isBuyer, isSeller, hasReviewed }) {
                                 <MapPin size={15} className="text-red-500 shrink-0 mt-0.5" />
                                 <div>
                                     <p className="font-semibold text-gray-800">Lokasi Pos Pengumpulan Terpusat:</p>
-                                    <p className="text-gray-600 font-medium">Pos Drop-Off BUMDes Desa {product.desa || 'Sumbermulyo'}, Jl. Desa No. 1</p>
+                                    <p className="text-gray-600 font-medium">Pos Drop-Off BUMDes Desa {product.desa || 'belum diatur'}</p>
                                     <p className="text-[11px] text-gray-400">Jam Operasional: 08.00 - 16.00 WIB (Diangkut Mitra Pukul 17.00 WIB)</p>
                                 </div>
                             </div>

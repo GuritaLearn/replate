@@ -38,8 +38,8 @@ class ProductTest extends TestCase
         Storage::fake('public');
 
         $user = User::factory()->create([
-            'desa' => 'Coblong',
-            'kecamatan' => 'Dago',
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
         ]);
 
         // Cek category enum
@@ -59,7 +59,7 @@ class ProductTest extends TestCase
             'unit' => 'pcs',
             'transaction_mode' => $mode,
             'price' => 15000,
-            'pickup_address' => 'Jl. Dago No. 10',
+            'pickup_address' => 'Kelurahan Tukangkayu, Kecamatan Banyuwangi',
             'pickup_type' => $pickupType,
         ]);
 
@@ -69,9 +69,52 @@ class ProductTest extends TestCase
         $this->assertDatabaseHas('products', [
             'title' => 'Nasi Goreng Spesial',
             'user_id' => $user->id,
-            'desa' => 'Coblong',
-            'kecamatan' => 'Dago',
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
         ]);
+    }
+
+    public function test_marketplace_default_location_includes_the_users_district(): void
+    {
+        $user = User::factory()->create([
+            'desa' => 'Watukebo',
+            'kecamatan' => 'Wongsorejo',
+        ]);
+
+        $localProduct = Product::factory()->create([
+            'desa' => 'Watukebo',
+            'kecamatan' => 'Wongsorejo',
+        ]);
+        Product::factory()->create([
+            'desa' => 'Watukebo',
+            'kecamatan' => 'Blimbingsari',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('marketplace'))
+            ->assertInertia(fn ($page) => $page
+                ->has('products.data', 1)
+                ->where('products.data.0.id', $localProduct->id)
+                ->where('currentKecamatan', 'Wongsorejo')
+            );
+    }
+
+    public function test_marketplace_can_filter_same_named_village_in_a_selected_district(): void
+    {
+        $localProduct = Product::factory()->create([
+            'desa' => 'Watukebo',
+            'kecamatan' => 'Wongsorejo',
+        ]);
+        Product::factory()->create([
+            'desa' => 'Watukebo',
+            'kecamatan' => 'Blimbingsari',
+        ]);
+
+        $this->get(route('marketplace', ['desa' => 'Watukebo', 'kecamatan' => 'Wongsorejo']))
+            ->assertInertia(fn ($page) => $page
+                ->has('products.data', 1)
+                ->where('products.data.0.id', $localProduct->id)
+            );
     }
 
     public function test_user_can_update_product_without_changing_photo(): void
@@ -79,8 +122,8 @@ class ProductTest extends TestCase
         Storage::fake('public');
 
         $user = User::factory()->create([
-            'desa' => 'Coblong',
-            'kecamatan' => 'Dago',
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
         ]);
 
         $product = Product::factory()->create([

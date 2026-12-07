@@ -1,0 +1,30 @@
+<?php
+
+// Administrative hierarchy from the Emsifa dataset, based on Kemendagri data.
+return [
+    'Pesanggaran' => ['Sarongan', 'Pesanggaran', 'Sumberagung', 'Kandangan', 'Sumbermulyo'],
+    'Bangorejo' => ['Sukorejo', 'Sambirejo', 'Temurejo', 'Bangorejo', 'Kebondalem', 'Sambimulyo', 'Ringintelu'],
+    'Purwoharjo' => ['Grajagan', 'Sumberasri', 'Glagahagung', 'Sidorejo', 'Purwoharjo', 'Bulurejo', 'Kradenan', 'Karetan'],
+    'Tegaldlimo' => ['Purwoasri', 'Kendalrejo', 'Kedungasri', 'Kedungwungu', 'Tegaldlimo', 'Wringinpitu', 'Kedunggebang', 'Purwoagung', 'Kalipait'],
+    'Muncar' => ['Sumberberas', 'Kedungrejo', 'Tembokrejo', 'Sumbersewu', 'Blambangan', 'Tapanrejo', 'Wringinputih', 'Tambakrejo', 'Kedungringin', 'Kumendung'],
+    'Cluring' => ['Plampangrejo', 'Tampo', 'Sembulung', 'Cluring', 'Benculuk', 'Sraten', 'Tamanagung', 'Sarimulyo', 'Kaliploso'],
+    'Gambiran' => ['Purwodadi', 'Jajag', 'Gambiran', 'Yosomulyo', 'Wringinrejo', 'Wringinagung'],
+    'Srono' => ['Bagorejo', 'Wonosobo', 'Sukonatar', 'Kebaman', 'Sumbersari', 'Parijatah Wetan', 'Parijatah Kulon', 'Rejoagung', 'Kepundungan', 'Sukomaju'],
+    'Genteng' => ['Kembiritan', 'Genteng Wetan', 'Genteng Kulon', 'Setail', 'Kaligondo'],
+    'Glenmore' => ['Tegalharjo', 'Sepanjang', 'Karangharjo', 'Tulungrejo', 'Sumbergondo', 'Bumiharjo', 'Margomulyo'],
+    'Kalibaru' => ['Kalibarukulon', 'Kalibarumanis', 'Kalibaruwetan', 'Kajarharjo', 'Banyuanyar', 'Kebonrejo'],
+    'Singojuruh' => ['Gambor', 'Alasmalang', 'Benelan Kidul', 'Lemahbangkulon', 'Singojuruh', 'Gumirih', 'Cantuk', 'Padang', 'Singolatren', 'Kemiri', 'Sumberbaru'],
+    'Rogojampi' => ['Aliyan', 'Mangir', 'Gladag', 'Bubuk', 'Lemahbangdewo', 'Gitik', 'Karangbendo', 'Rogojampi', 'Pengatigan', 'Kedaleman'],
+    'Kabat' => ['Bareng', 'Bunder', 'Gombolirang', 'Benelan Lor', 'Labanasem', 'Pakistaji', 'Pondoknongko', 'Dadapan', 'Kedayunan', 'Kabat', 'Macan Putih', 'Tambong', 'Pendarungan', 'Kalirejo'],
+    'Glagah' => ['Bakungan', 'Banjarsari', 'Rejosari', 'Kemiren', 'Olehsari', 'Glagah', 'Paspan', 'Tamansuruh', 'Kenjo', 'Kampunganyar'],
+    'Banyuwangi' => ['Pakis', 'Sobo', 'Kebalenan', 'Penganjuran', 'Tukangkayu', 'Kertosari', 'Karangrejo', 'Kepatihan', 'Panderejo', 'Singonegaran', 'Temenggungan', 'Kampungmelayu', 'Kampungmandar', 'Lateng', 'Singotrunan', 'Pengantigan', 'Tamanbaru', 'Sumberrejo'],
+    'Giri' => ['Boyolangu', 'Mojopanggung', 'Penataban', 'Giri', 'Jambesari', 'Grogol'],
+    'Wongsorejo' => ['Bangsring', 'Bengkak', 'Alasbuluh', 'Wongsorejo', 'Sumberkencono', 'Sidodadi', 'Bajulmati', 'Watukebo', 'Alasrejo', 'Sidowangi', 'Sumberanyar', 'Bimorejo'],
+    'Songgon' => ['Songgon', 'Balak', 'Sragi', 'Parangharjo', 'Bedewang', 'Bayu', 'Sumberarum', 'Sumberbulu', 'Bangunsari'],
+    'Sempu' => ['Sempu', 'Jambewangi', 'Karangsari', 'Temuguruh', 'Gendoh', 'Temuasri', 'Tegalarum'],
+    'Kalipuro' => ['Kalipuro', 'Klatak', 'Gombengsari', 'Bulusan', 'Ketapang', 'Pesucen', 'Kelir', 'Telemung', 'Bulusari'],
+    'Siliragung' => ['Buluagung', 'Siliragung', 'Kesilir', 'Seneporejo', 'Barurejo'],
+    'Tegalsari' => ['Tegalsari', 'Karangdoro', 'Tamansari', 'Dasri', 'Karangmulyo', 'Tegalrejo'],
+    'Licin' => ['Gumuk', 'Jelun', 'Licin', 'Banjar', 'Segobang', 'Pakel', 'Kluncing', 'Tamansari'],
+    'Blimbingsari' => ['Blimbingsari', 'Kaotan', 'Watukebo', 'Gintangan', 'Bomo', 'Patoman', 'Kaligung', 'Karangrejo', 'Badean', 'Sukojati'],
+];
