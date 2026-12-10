@@ -28,7 +28,7 @@ class ImpactController extends Controller
     }
 
     /**
-     * Halaman Laporan ESG (Environmental, Social, Governance) & CSR Resmi
+     * Halaman ringkasan dampak lingkungan dan sosial
      */
     public function report(Request $request): Response
     {

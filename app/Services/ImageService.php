@@ -9,10 +9,10 @@ use Illuminate\Support\Str;
 class ImageService
 {
     /**
-     * Simpan dan optimasi gambar ke disk publik
+     * Simpan dan optimasi gambar.
      * Jika ekstensi GD mendukung webp, konversi ke WebP untuk kompresi optimal.
      */
-    public function storeOptimized(UploadedFile $file, string $folder = 'products', int $maxWidth = 1200, int $quality = 80): string
+    public function storeOptimized(UploadedFile $file, string $folder = 'products', int $maxWidth = 1200, int $quality = 80, string $disk = 'public'): string
     {
         $extension = strtolower($file->getClientOriginalExtension());
         $filename = Str::random(40);
@@ -50,7 +50,7 @@ class ImageService
                     imagedestroy($src);
 
                     $path = "{$folder}/{$filename}.webp";
-                    Storage::disk('public')->put($path, $optimizedData);
+                    Storage::disk($disk)->put($path, $optimizedData);
                     return $path;
                 }
             } catch (\Throwable $e) {
@@ -59,11 +59,11 @@ class ImageService
         }
 
         // Fallback default
-        return $file->store($folder, 'public');
+        return $file->store($folder, $disk);
     }
 
     /**
-     * Simpan media (gambar atau video) ke disk publik.
+     * Simpan media bukti laporan (gambar atau video) ke disk privat.
      * Jika gambar, dilakukan kompresi/optimasi. Jika video, disimpan langsung.
      */
     public function storeMedia(UploadedFile $file, string $folder = 'reports', int $maxWidth = 1200, int $quality = 80): string
@@ -72,9 +72,9 @@ class ImageService
         $extension = strtolower($file->getClientOriginalExtension());
 
         if (str_starts_with($mime, 'video/') || in_array($extension, ['mp4', 'webm', 'mov', 'ogg', 'mkv'])) {
-            return $file->store($folder, 'public');
+            return $file->store($folder, 'private');
         }
 
-        return $this->storeOptimized($file, $folder, $maxWidth, $quality);
+        return $this->storeOptimized($file, $folder, $maxWidth, $quality, 'private');
     }
 }

@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class ImpactAnalyticsService
@@ -19,17 +20,22 @@ class ImpactAnalyticsService
     {
         // Total berat sampah makanan terselamatkan dari transaksi selesai
         $totalWeightGrams = Transaction::where('transactions.status', TransactionStatus::COMPLETED)
-            ->join('products', 'transactions.product_id', '=', 'products.id')
-            ->sum('products.weight_grams');
+            ->sum('transactions.weight_grams');
+
+        $missingWeightSnapshots = Transaction::where('status', TransactionStatus::COMPLETED)
+            ->whereNull('weight_grams')
+            ->count();
 
         $totalKg = round($totalWeightGrams / 1000, 1);
 
-        // Formula ilmiah estimasi lingkungan (FAO & UNEP):
-        // 1 kg food waste yang dicegah membusuk di TPA mengurangi ~2.5 kg emisi CO2 ekuivalen
+        // These are internal estimates, not measured environmental outcomes.
         $co2ReductionKg = round($totalKg * 2.5, 1);
 
-        // 1 porsi makan standar rata-rata ~350 gram
-        $mealsEquivalent = $totalWeightGrams > 0 ? (int) floor($totalWeightGrams / 350) : 0;
+        $humanConsumptionGrams = Transaction::where('transactions.status', TransactionStatus::COMPLETED)
+            ->join('products', 'transactions.product_id', '=', 'products.id')
+            ->whereIn('products.condition', ['layak_konsumsi', 'layak_olah'])
+            ->sum('transactions.weight_grams');
+        $mealsEquivalent = (int) floor($humanConsumptionGrams / 350);
 
         // Total perputaran ekonomi / nilai manfaat transaksi yang selesai
         $totalEconomicValue = Transaction::where('status', TransactionStatus::COMPLETED)
@@ -46,7 +52,7 @@ class ImpactAnalyticsService
         // Distribusi per Kategori Pangan Lengkap (Kg & Persentase)
         $completedTransactions = Transaction::where('transactions.status', TransactionStatus::COMPLETED)
             ->join('products', 'transactions.product_id', '=', 'products.id')
-            ->select('products.category', 'products.condition', 'products.weight_grams', 'transactions.id')
+            ->select('products.category', 'products.condition', 'transactions.weight_grams', 'transactions.id')
             ->get();
 
         $categoryBuckets = [
@@ -110,7 +116,7 @@ class ImpactAnalyticsService
             ->join('products', 'transactions.product_id', '=', 'products.id')
             ->whereNotNull('products.desa')
             ->where('products.desa', '!=', '')
-            ->select('products.desa', 'products.kecamatan', DB::raw('SUM(products.weight_grams) as total_weight'), DB::raw('COUNT(transactions.id) as count'))
+            ->select('products.desa', 'products.kecamatan', DB::raw('SUM(transactions.weight_grams) as total_weight'), DB::raw('COUNT(transactions.id) as count'))
             ->groupBy('products.desa', 'products.kecamatan')
             ->orderByDesc('total_weight')
             ->limit(6)
@@ -130,6 +136,7 @@ class ImpactAnalyticsService
             'total_meals_saved' => $mealsEquivalent,
             'total_economic_value' => (int) $totalEconomicValue,
             'total_completed_tx' => $totalCompletedTransactions,
+            'transactions_missing_weight_snapshot' => $missingWeightSnapshots,
             'total_users' => $totalUsers,
             'total_partners' => $totalPartners,
             'total_products' => $totalProducts,
@@ -152,14 +159,13 @@ class ImpactAnalyticsService
 
         // Ambil aggregasi berat & jumlah transaksi dalam 2 query saja (bukan N+1)
         $weightData = \Illuminate\Support\Facades\DB::table('transactions')
-            ->join('products', 'transactions.product_id', '=', 'products.id')
             ->where('transactions.status', TransactionStatus::COMPLETED->value)
             ->select(
                 \Illuminate\Support\Facades\DB::raw('CASE WHEN transactions.buyer_id IS NOT NULL THEN transactions.buyer_id END as uid_buyer'),
                 \Illuminate\Support\Facades\DB::raw('CASE WHEN transactions.seller_id IS NOT NULL THEN transactions.seller_id END as uid_seller'),
                 'transactions.buyer_id',
                 'transactions.seller_id',
-                'products.weight_grams',
+                'transactions.weight_grams',
                 'transactions.id as tx_id'
             )
             ->get();
@@ -216,8 +222,7 @@ class ImpactAnalyticsService
                 $q->where('transactions.buyer_id', $user->id)
                   ->orWhere('transactions.seller_id', $user->id);
             })
-            ->join('products', 'transactions.product_id', '=', 'products.id')
-            ->sum('products.weight_grams');
+            ->sum('transactions.weight_grams');
 
         $weightKg = round($weightSavedGrams / 1000, 1);
 
@@ -323,46 +328,39 @@ class ImpactAnalyticsService
     }
 
     /**
-     * Laporan Komprehensif ESG (Environmental, Social, Governance) & CSR
-     * Berdasarkan standar estimasi UNEP Food Waste Index & FAO Food Loss Protocol
+     * Laporan dampak transaksi dengan faktor estimasi internal Replate.
      */
     public function getEsgReport(string $period = 'all'): array
     {
-        $query = Transaction::where('transactions.status', TransactionStatus::COMPLETED)
+        $query = $this->completedTransactionsForPeriod($period)
             ->join('products', 'transactions.product_id', '=', 'products.id');
 
-        if ($period === 'month') {
-            $query->where('transactions.updated_at', '>=', now()->startOfMonth());
-        } elseif ($period === 'year') {
-            $query->where('transactions.updated_at', '>=', now()->startOfYear());
-        }
-
-        $totalWeightGrams = (float) $query->sum('products.weight_grams');
+        $totalWeightGrams = (float) $query->sum('transactions.weight_grams');
         $totalKg = round($totalWeightGrams / 1000, 2);
         $totalTons = round($totalKg / 1000, 3);
 
-        // Standar UNEP / IPCC:
-        // 1 kg food waste di TPA menghasilkan ~2.5 kg CO2e dan ~0.105 kg gas Metana (CH4)
         $co2AvoidedKg = round($totalKg * 2.5, 1);
         $co2AvoidedTons = round($co2AvoidedKg / 1000, 2);
         $methaneAvoidedKg = round($totalKg * 0.105, 2);
 
-        // Water footprint avoided: rata-rata 1 kg makanan mewakili ~250 liter air jejak virtual (water footprint)
         $waterSavedLiters = round($totalKg * 250);
 
-        // Rasio Penyelamatan & Sirkularitas
-        $consumptionKg = round((float) Transaction::where('transactions.status', TransactionStatus::COMPLETED)
+        $humanConsumptionGrams = (float) $this->completedTransactionsForPeriod($period)
             ->join('products', 'transactions.product_id', '=', 'products.id')
             ->whereIn('products.condition', ['layak_konsumsi', 'layak_olah'])
-            ->sum('products.weight_grams') / 1000, 1);
+            ->sum('transactions.weight_grams');
+        $consumptionKg = round($humanConsumptionGrams / 1000, 1);
 
-        $compostPakanKg = round((float) Transaction::where('transactions.status', TransactionStatus::COMPLETED)
+        $compostPakanKg = round((float) $this->completedTransactionsForPeriod($period)
             ->join('products', 'transactions.product_id', '=', 'products.id')
             ->where('products.condition', 'layak_pakan_kompos')
-            ->sum('products.weight_grams') / 1000, 1);
+            ->sum('transactions.weight_grams') / 1000, 1);
 
-        $totalEconomicVal = (int) Transaction::where('status', TransactionStatus::COMPLETED)->sum('price');
-        $mealsSaved = (int) floor($totalWeightGrams / 350);
+        $totalEconomicVal = (int) $this->completedTransactionsForPeriod($period)->sum('price');
+        $mealsSaved = (int) floor($humanConsumptionGrams / 350);
+        $missingWeightSnapshots = $this->completedTransactionsForPeriod($period)
+            ->whereNull('weight_grams')
+            ->count();
 
         return [
             'period' => $period,
@@ -378,14 +376,41 @@ class ImpactAnalyticsService
                 'economic_circular_value' => $totalEconomicVal,
                 'human_consumption_kg' => $consumptionKg,
                 'compost_feed_kg' => $compostPakanKg,
+                'transactions_missing_weight_snapshot' => $missingWeightSnapshots,
             ],
             'standards' => [
-                'framework' => 'UNEP Food Waste Index & FAO SDG 12.3 Protocol',
-                'emission_factor' => '2.50 kg CO2e / kg food waste prevented from landfill',
-                'methane_factor' => '0.105 kg CH4 / kg organic waste avoided',
-                'water_factor' => '250 L virtual water / kg food waste',
+                'framework' => 'Asumsi internal Replate, bukan audit atau standar pihak ketiga',
+                'emission_factor' => 'Estimasi internal: 2.50 kg CO2e per kg pangan',
+                'methane_factor' => 'Estimasi internal: 0.105 kg CH4 per kg pangan',
+                'water_factor' => 'Estimasi internal: 250 L per kg pangan',
             ],
         ];
+    }
+
+    private function completedTransactionsForPeriod(string $period): Builder
+    {
+        $query = Transaction::where('transactions.status', TransactionStatus::COMPLETED);
+
+        if (!in_array($period, ['month', 'year'], true)) {
+            return $query;
+        }
+
+        $start = $period === 'month' ? now()->startOfMonth() : now()->startOfYear();
+        $end = $period === 'month' ? $start->copy()->addMonth() : $start->copy()->addYear();
+
+        return $query->where(function (Builder $dateQuery) use ($start, $end) {
+            $dateQuery->where(function (Builder $completedAtQuery) use ($start, $end) {
+                $completedAtQuery
+                    ->whereNotNull('transactions.completed_at')
+                    ->where('transactions.completed_at', '>=', $start)
+                    ->where('transactions.completed_at', '<', $end);
+            })->orWhere(function (Builder $legacyQuery) use ($start, $end) {
+                $legacyQuery
+                    ->whereNull('transactions.completed_at')
+                    ->where('transactions.updated_at', '>=', $start)
+                    ->where('transactions.updated_at', '<', $end);
+            });
+        });
     }
 
     private function getUserLevelTitle(float $weightKg): string

@@ -84,6 +84,18 @@ class Product extends Model
         return $this->hasMany(Report::class);
     }
 
+    public function weightForQuantity(int $quantity): int
+    {
+        $stockQuantity = max(0, (int) $this->quantity);
+        $totalWeight = max(0, (int) $this->weight_grams);
+
+        if ($quantity <= 0 || $stockQuantity === 0 || $totalWeight === 0) {
+            return 0;
+        }
+
+        return (int) round($totalWeight * min($quantity, $stockQuantity) / $stockQuantity);
+    }
+
     // ==================== HELPER ====================
 
     /**

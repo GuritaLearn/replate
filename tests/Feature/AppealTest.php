@@ -11,6 +11,7 @@ use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -63,8 +64,72 @@ class AppealTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_non_admin_report_view_does_not_expose_party_contact_details(): void
+    {
+        $seller = User::factory()->create([
+            'role' => UserRole::USER,
+            'email' => 'seller-private@example.test',
+            'whatsapp_number' => '08123456789',
+        ]);
+        $reporter = User::factory()->create([
+            'role' => UserRole::USER,
+            'email' => 'reporter-private@example.test',
+        ]);
+        $product = Product::factory()->create(['user_id' => $seller->id]);
+        $report = Report::create([
+            'product_id' => $product->id,
+            'reporter_id' => $reporter->id,
+            'reported_user_id' => $seller->id,
+            'reason' => ReportReason::TIDAK_SESUAI_FOTO,
+            'status' => ReportStatus::PENDING,
+        ]);
+
+        $this->actingAs($reporter)
+            ->get(route('reports.show', $report))
+            ->assertOk()
+            ->assertDontSee($seller->email)
+            ->assertDontSee($seller->whatsapp_number);
+
+        $this->actingAs($seller)
+            ->get(route('reports.show', $report))
+            ->assertOk()
+            ->assertDontSee($reporter->email);
+    }
+
+    public function test_admin_can_access_report_evidence_but_other_users_cannot(): void
+    {
+        Storage::fake('private');
+        Storage::fake('public');
+
+        $seller = User::factory()->create(['role' => UserRole::USER]);
+        $reporter = User::factory()->create(['role' => UserRole::USER]);
+        $stranger = User::factory()->create(['role' => UserRole::USER]);
+        $admin = User::factory()->create(['role' => UserRole::ADMIN]);
+        $product = Product::factory()->create(['user_id' => $seller->id]);
+        $path = UploadedFile::fake()->image('evidence.jpg')->store('reports', 'private');
+        $report = Report::create([
+            'product_id' => $product->id,
+            'reporter_id' => $reporter->id,
+            'reported_user_id' => $seller->id,
+            'reason' => ReportReason::TIDAK_SESUAI_FOTO,
+            'status' => ReportStatus::PENDING,
+            'evidence_photo' => $path,
+        ]);
+        $mediaUrl = route('reports.media', [$report, 'evidence', 0]);
+
+        $this->actingAs($reporter)
+            ->get($mediaUrl)
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        $this->actingAs($admin)->get($mediaUrl)->assertOk();
+        $this->actingAs($stranger)->get($mediaUrl)->assertForbidden();
+        Storage::disk('public')->assertMissing($path);
+    }
+
     public function test_seller_can_submit_appeal(): void
     {
+        Storage::fake('private');
         Storage::fake('public');
 
         $seller = User::factory()->create(['role' => UserRole::USER]);
@@ -89,6 +154,8 @@ class AppealTest extends TestCase
         ]);
 
         $response->assertSessionHas('success');
+        Storage::disk('private')->assertExists($report->fresh()->appeal_photo);
+        Storage::disk('public')->assertMissing($report->fresh()->appeal_photo);
         $this->assertDatabaseHas('reports', [
             'id' => $report->id,
             'appeal_status' => 'pending',
@@ -186,6 +253,7 @@ class AppealTest extends TestCase
 
     public function test_seller_can_submit_appeal_with_video(): void
     {
+        Storage::fake('private');
         Storage::fake('public');
 
         $seller = User::factory()->create(['role' => UserRole::USER]);
@@ -215,11 +283,13 @@ class AppealTest extends TestCase
         $updatedReport = $report->fresh();
         $this->assertEquals('pending', $updatedReport->appeal_status);
         $this->assertStringEndsWith('.mp4', $updatedReport->appeal_photo);
-        Storage::disk('public')->assertExists($updatedReport->appeal_photo);
+        Storage::disk('private')->assertExists($updatedReport->appeal_photo);
+        Storage::disk('public')->assertMissing($updatedReport->appeal_photo);
     }
 
     public function test_seller_can_submit_appeal_with_multiple_media_files(): void
     {
+        Storage::fake('private');
         Storage::fake('public');
 
         $seller = User::factory()->create(['role' => UserRole::USER]);
@@ -256,8 +326,35 @@ class AppealTest extends TestCase
         $mediaList = $updatedReport->appeal_media_list;
         $this->assertCount(3, $mediaList);
         foreach ($mediaList as $path) {
-            Storage::disk('public')->assertExists($path);
+            Storage::disk('private')->assertExists($path);
+            Storage::disk('public')->assertMissing($path);
         }
+    }
+
+    public function test_command_moves_existing_report_media_to_private_storage(): void
+    {
+        Storage::fake('private');
+        Storage::fake('public');
+
+        $seller = User::factory()->create(['role' => UserRole::USER]);
+        $reporter = User::factory()->create(['role' => UserRole::USER]);
+        $product = Product::factory()->create(['user_id' => $seller->id]);
+        $path = 'reports/legacy-evidence.jpg';
+        Storage::disk('public')->put($path, 'legacy evidence');
+        $report = Report::create([
+            'product_id' => $product->id,
+            'reporter_id' => $reporter->id,
+            'reported_user_id' => $seller->id,
+            'reason' => ReportReason::TIDAK_SESUAI_FOTO,
+            'status' => ReportStatus::PENDING,
+            'evidence_photo' => $path,
+        ]);
+
+        $this->assertSame(0, Artisan::call('reports:migrate-evidence-to-private'));
+
+        Storage::disk('private')->assertExists($path);
+        Storage::disk('public')->assertMissing($path);
+        $this->assertSame($path, $report->fresh()->evidence_photo);
     }
 }
 

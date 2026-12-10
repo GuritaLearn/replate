@@ -12,6 +12,7 @@ use App\Models\Report;
 use App\Models\User;
 use App\Services\ImageService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class ReportController extends Controller
@@ -119,12 +120,62 @@ class ReportController extends Controller
             abort(403, 'Anda tidak memiliki hak akses untuk melihat laporan ini.');
         }
 
+        if (!$isAdmin) {
+            foreach ([$report->reporter, $report->reportedUser, $report->product?->user] as $relatedUser) {
+                $relatedUser?->makeHidden(['email', 'whatsapp_number', 'address']);
+            }
+        }
+
         return \Inertia\Inertia::render('Report/Show', [
             'report' => $report,
             'isReportedUser' => $isReportedUser,
             'isReporter' => $isReporter,
             'isAdmin' => $isAdmin,
         ]);
+    }
+
+    public function media(Request $request, Report $report, string $collection, int $index)
+    {
+        $report->loadMissing(['product.user', 'reporter', 'reportedUser']);
+        $user = $request->user();
+        $targetUser = $report->reportedUser ?? $report->product?->user;
+
+        if (
+            !$user->isAdmin()
+            && $report->reporter_id !== $user->id
+            && $targetUser?->id !== $user->id
+        ) {
+            abort(403, 'Anda tidak memiliki hak akses untuk melihat bukti laporan ini.');
+        }
+
+        $mediaList = match ($collection) {
+            'evidence' => $report->evidence_media_list,
+            'appeal' => $report->appeal_media_list,
+            default => abort(404),
+        };
+        $path = $mediaList[$index] ?? null;
+        $folder = $collection === 'evidence' ? 'reports' : 'appeals';
+        $prefix = "{$folder}/";
+        $filename = is_string($path) ? substr($path, strlen($prefix)) : '';
+
+        abort_unless(
+            is_string($path)
+            && str_starts_with($path, $prefix)
+            && $filename !== ''
+            && !in_array($filename, ['.', '..'], true)
+            && preg_match('/\A[a-zA-Z0-9._-]+\z/', $filename) === 1,
+            404
+        );
+
+        $disk = Storage::disk('private');
+        abort_unless($disk->exists($path), 404);
+
+        $response = response()->file($disk->path($path));
+        $response->setPrivate();
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+
+        return $response;
     }
 
     /**

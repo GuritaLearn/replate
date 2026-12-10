@@ -2,7 +2,7 @@ import { useState } from 'react';
 import InputError from '@/Components/InputError';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { Eye, EyeOff, MapPin, Loader2, CheckCircle2, AlertCircle, User, Mail, Phone, Building, Home, Lock, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, MapPin, Loader2, CheckCircle2, AlertCircle, User, Mail, Phone, Home, Lock, UserPlus } from 'lucide-react';
 
 function normalizeRegionName(value) {
     return String(value || '')
@@ -126,40 +126,37 @@ export default function Register({ banyuwangiRegions = {} }) {
 
     return (
         <GuestLayout>
-            <Head title="Daftar Akun Warga | Replate" />
+            <Head title="Daftar akun" />
 
             <div className="mb-7">
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-                    Daftar Akun Warga
+                    Daftar akun
                 </h2>
                 <p className="text-sm text-gray-500 mt-2">
-                    Lengkapi identitas dan lokasi rumahmu untuk mulai menyelamatkan pangan di desa.
+                    Buat akun dengan email dan pilih lokasi tempat tinggalmu di Banyuwangi.
                 </p>
             </div>
 
             <form onSubmit={submit} className="space-y-5">
-                {/* Bagian 1: Data Diri & Kontak */}
                 <div className="space-y-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-400 block pb-1 border-b border-gray-100">
-                        1. Data Diri & Kontak
-                    </span>
+                    <h3 className="text-sm font-semibold text-gray-900">Data diri dan kontak</h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {/* Field Nama Lengkap */}
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">
-                                Nama Lengkap <span className="text-red-500">*</span>
+                            <label htmlFor="register-name" className="block text-sm font-medium text-gray-700 mb-1.5">
+                                Nama lengkap <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                                     <User size={16} />
                                 </div>
                                 <input
+                                    id="register-name"
                                     type="text"
                                     value={data.name}
                                     onChange={(e) => setData('name', e.target.value)}
-                                    className="w-full pl-10 pr-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-400"
-                                    placeholder="Nama Lengkap"
+                                    className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 border border-gray-500 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-500"
+                                    placeholder="Nama lengkap"
                                     autoComplete="name"
                                     autoFocus
                                     required
@@ -168,20 +165,20 @@ export default function Register({ banyuwangiRegions = {} }) {
                             <InputError message={errors.name} className="mt-1" />
                         </div>
 
-                        {/* Field Email */}
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">
-                                Alamat Email <span className="text-red-500">*</span>
+                            <label htmlFor="register-email" className="block text-sm font-medium text-gray-700 mb-1.5">
+                                Alamat email <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                                     <Mail size={16} />
                                 </div>
                                 <input
+                                    id="register-email"
                                     type="email"
                                     value={data.email}
                                     onChange={(e) => setData('email', e.target.value)}
-                                    className="w-full pl-10 pr-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-400"
+                                    className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 border border-gray-500 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-500"
                                     placeholder="nama@email.com"
                                     autoComplete="username"
                                     required
@@ -191,20 +188,20 @@ export default function Register({ banyuwangiRegions = {} }) {
                         </div>
                     </div>
 
-                    {/* Field Nomor WhatsApp */}
                     <div>
-                        <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">
-                            Nomor WhatsApp <span className="text-gray-400 font-normal">(untuk janjian ambil pangan)</span>
+                        <label htmlFor="register-whatsapp" className="block text-sm font-medium text-gray-700 mb-1.5">
+                            Nomor WhatsApp <span className="text-gray-500 font-normal">(untuk mengatur pengambilan)</span>
                         </label>
                         <div className="relative">
                             <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                                 <Phone size={16} />
                             </div>
                             <input
+                                id="register-whatsapp"
                                 type="tel"
                                 value={data.whatsapp_number}
                                 onChange={(e) => setData('whatsapp_number', e.target.value)}
-                                className="w-full pl-10 pr-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-400"
+                                className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 border border-gray-500 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-500"
                                 placeholder="08xxxxxxxxxx"
                             />
                         </div>
@@ -212,18 +209,17 @@ export default function Register({ banyuwangiRegions = {} }) {
                     </div>
                 </div>
 
-                {/* Bagian 2: Wilayah & Lokasi Rumah (Hyperlocal Desa) */}
                 <div className="p-4 sm:p-5 bg-stone-50 rounded-2xl border border-stone-200 space-y-3.5">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                        <div className="flex items-center gap-2 text-stone-900 font-bold text-xs uppercase tracking-wide">
+                        <div className="flex items-center gap-2 text-stone-900 font-semibold text-sm">
                             <MapPin size={16} className="text-emerald-700" />
-                            <span>2. Lokasi Tempat Tinggal di Desa</span>
+                            <h3>Lokasi tempat tinggal</h3>
                         </div>
                         <button
                             type="button"
                             onClick={handleDetectLocation}
                             disabled={detectingLocation}
-                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-white text-emerald-800 hover:bg-emerald-50 border border-stone-300 rounded-lg text-xs font-bold transition disabled:opacity-50 shadow-2xs"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 py-2 bg-white text-emerald-800 hover:bg-emerald-50 border border-stone-500 rounded-lg text-sm font-semibold transition disabled:opacity-50 shadow-2xs"
                         >
                             {detectingLocation ? (
                                 <>
@@ -239,11 +235,10 @@ export default function Register({ banyuwangiRegions = {} }) {
                         </button>
                     </div>
 
-                    <p className="text-xs text-stone-600 leading-relaxed">
-                        Replate menyajikan makanan berlebih di lingkungan desamu agar dapat dijemput sebelum kedaluwarsa.
+                    <p className="text-sm text-stone-600 leading-relaxed">
+                        Pilih kecamatan dan desa atau kelurahan, lalu isi alamat untuk pengambilan.
                     </p>
 
-                    {/* Feedback Status Deteksi GPS */}
                     {locationSuccess && (
                         <div className="flex items-center gap-2 p-2.5 bg-emerald-100/90 text-emerald-900 rounded-xl text-xs font-medium border border-emerald-200">
                             <CheckCircle2 size={15} className="text-emerald-700 flex-shrink-0" />
@@ -257,7 +252,6 @@ export default function Register({ banyuwangiRegions = {} }) {
                         </div>
                     )}
 
-                    {/* Grid Desa & Kecamatan */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
                         <div>
                             <label htmlFor="register-kecamatan" className="block text-xs font-semibold text-stone-700 mb-1">
@@ -267,7 +261,7 @@ export default function Register({ banyuwangiRegions = {} }) {
                                 id="register-kecamatan"
                                 value={data.kecamatan}
                                 onChange={(e) => setData((prev) => ({ ...prev, kecamatan: e.target.value, desa: '' }))}
-                                className="w-full min-h-[44px] bg-white px-3 py-2 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition"
+                                className="w-full min-h-[44px] bg-white px-3 py-2 border border-gray-500 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition"
                                 required
                             >
                                 <option value="">Pilih kecamatan</option>
@@ -286,7 +280,7 @@ export default function Register({ banyuwangiRegions = {} }) {
                                 value={data.desa}
                                 onChange={(e) => setData('desa', e.target.value)}
                                 disabled={!data.kecamatan}
-                                className="w-full min-h-[44px] bg-white px-3 py-2 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition disabled:bg-stone-100"
+                                className="w-full min-h-[44px] bg-white px-3 py-2 border border-gray-500 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition disabled:bg-stone-100"
                                 required
                             >
                                 <option value="">Pilih desa atau kelurahan</option>
@@ -298,20 +292,20 @@ export default function Register({ banyuwangiRegions = {} }) {
                         </div>
                     </div>
 
-                    {/* Input Alamat Rumah Detail */}
                     <div>
-                        <label className="block text-xs font-semibold text-stone-700 mb-1">
-                            Alamat Rumah / Dusun & RT/RW <span className="text-red-500">*</span>
+                        <label htmlFor="register-address" className="block text-sm font-medium text-stone-700 mb-1">
+                            Alamat rumah, dusun, RT/RW <span className="text-red-500">*</span>
                         </label>
                         <div className="relative">
                             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
                                 <Home size={15} />
                             </div>
                             <input
+                                id="register-address"
                                 type="text"
                                 value={data.address}
                                 onChange={(e) => setData('address', e.target.value)}
-                                className="w-full bg-white pl-9 pr-3 py-2 border border-stone-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-stone-400"
+                                className="w-full min-h-[44px] bg-white pl-9 pr-3 py-2 border border-gray-500 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-500"
                                 placeholder="Contoh: Dusun Krajan RT 02/RW 01, depan pos ronda"
                                 required
                             />
@@ -320,27 +314,24 @@ export default function Register({ banyuwangiRegions = {} }) {
                     </div>
                 </div>
 
-                {/* Bagian 3: Keamanan Sandi */}
                 <div className="space-y-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-400 block pb-1 border-b border-gray-100">
-                        3. Keamanan Sandi
-                    </span>
+                    <h3 className="text-sm font-semibold text-gray-900">Keamanan akun</h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {/* Field Password */}
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">
-                                Kata Sandi <span className="text-red-500">*</span>
+                            <label htmlFor="register-password" className="block text-sm font-medium text-gray-700 mb-1.5">
+                                Kata sandi <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                                     <Lock size={16} />
                                 </div>
                                 <input
+                                    id="register-password"
                                     type={showPassword ? 'text' : 'password'}
                                     value={data.password}
                                     onChange={(e) => setData('password', e.target.value)}
-                                    className="w-full pl-10 pr-10 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-400"
+                                    className="w-full min-h-[44px] pl-10 pr-12 py-2.5 border border-gray-500 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-500"
                                     placeholder="Min. 8 karakter"
                                     autoComplete="new-password"
                                     required
@@ -348,7 +339,7 @@ export default function Register({ banyuwangiRegions = {} }) {
                                 <button
                                     type="button"
                                     onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                                    className="absolute right-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-gray-500 hover:text-gray-700"
                                     aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
                                 >
                                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -357,20 +348,20 @@ export default function Register({ banyuwangiRegions = {} }) {
                             <InputError message={errors.password} className="mt-1" />
                         </div>
 
-                        {/* Field Konfirmasi Password */}
                         <div>
-                            <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">
-                                Konfirmasi Sandi <span className="text-red-500">*</span>
+                            <label htmlFor="register-password-confirmation" className="block text-sm font-medium text-gray-700 mb-1.5">
+                                Konfirmasi kata sandi <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
                                     <Lock size={16} />
                                 </div>
                                 <input
+                                    id="register-password-confirmation"
                                     type={showPasswordConfirmation ? 'text' : 'password'}
                                     value={data.password_confirmation}
                                     onChange={(e) => setData('password_confirmation', e.target.value)}
-                                    className="w-full pl-10 pr-10 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-400"
+                                    className="w-full min-h-[44px] pl-10 pr-12 py-2.5 border border-gray-500 rounded-xl text-sm focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 transition placeholder-gray-500"
                                     placeholder="Ulangi sandi"
                                     autoComplete="new-password"
                                     required
@@ -378,8 +369,8 @@ export default function Register({ banyuwangiRegions = {} }) {
                                 <button
                                     type="button"
                                     onClick={() => setShowPasswordConfirmation(!showPasswordConfirmation)}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
-                                    aria-label={showPasswordConfirmation ? 'Sembunyikan password' : 'Lihat password'}
+                                    className="absolute right-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-gray-500 hover:text-gray-700"
+                                    aria-label={showPasswordConfirmation ? 'Sembunyikan konfirmasi kata sandi' : 'Lihat konfirmasi kata sandi'}
                                 >
                                     {showPasswordConfirmation ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
@@ -389,31 +380,29 @@ export default function Register({ banyuwangiRegions = {} }) {
                     </div>
                 </div>
 
-                {/* Tombol Submit */}
                 <button
                     type="submit"
                     disabled={processing}
                     className="w-full mt-2 py-3 bg-emerald-700 text-white font-bold rounded-xl hover:bg-emerald-800 transition active:scale-[0.98] shadow-xs disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                     <UserPlus size={18} />
-                    <span>{processing ? 'Mendaftarkan Akun...' : 'Daftar Akun Warga'}</span>
+                    <span>{processing ? 'Mendaftarkan akun...' : 'Buat akun'}</span>
                 </button>
 
-                {/* Divider Google SSO */}
                 <div className="relative my-6">
                     <div className="absolute inset-0 flex items-center">
                         <div className="w-full border-t border-gray-200" />
                     </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-white px-3 text-gray-400 font-medium tracking-wider">
-                            Atau daftar lebih cepat
+                    <div className="relative flex justify-center text-xs">
+                        <span className="bg-white px-3 text-gray-500 font-medium">
+                            Atau
                         </span>
                     </div>
                 </div>
 
                 <a
                     href={route('auth.google')}
-                    className="w-full flex items-center justify-center gap-3 py-2.5 px-4 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 transition shadow-xs"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-3 px-4 py-2.5 border border-gray-500 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-600 transition shadow-xs"
                 >
                     <svg className="w-5 h-5" viewBox="0 0 24 24">
                         <path
@@ -436,10 +425,9 @@ export default function Register({ banyuwangiRegions = {} }) {
                     <span>Daftar dengan Akun Google</span>
                 </a>
 
-                {/* Link ke Halaman Login */}
                 <p className="text-center text-sm text-gray-500 pt-3">
                     Sudah punya akun warga?{' '}
-                    <Link href={route('login')} className="text-emerald-700 font-bold hover:underline">
+                    <Link href={route('login')} className="inline-flex min-h-[44px] items-center px-1 text-emerald-700 font-semibold hover:underline">
                         Masuk ke akunmu
                     </Link>
                 </p>

@@ -24,7 +24,7 @@ export default function NavbarLayout({ children }) {
         { label: 'Beranda', href: '/' },
         { label: 'Marketplace', href: '/marketplace', icon: ShoppingBasket },
         { label: 'Dampak Desa', href: '/impact', icon: Leaf },
-        { label: 'Laporan ESG', href: '/impact/report', icon: Receipt },
+        { label: 'Laporan Dampak', href: '/impact/report', icon: Receipt },
         { label: 'FAQ', href: '/faq', icon: HelpCircle },
     ];
 
@@ -159,7 +159,7 @@ export default function NavbarLayout({ children }) {
                     <p>© 2026 Replate. Platform Digitalisasi Pangan & Lingkungan Desa</p>
                     <div className="flex items-center gap-4 font-medium text-gray-600">
                         <Link href="/impact" className="hover:text-emerald-700">Dampak Desa</Link>
-                        <Link href="/impact/report" className="hover:text-emerald-700">Laporan ESG</Link>
+                        <Link href="/impact/report" className="hover:text-emerald-700">Laporan Dampak</Link>
                         <Link href="/faq" className="hover:text-emerald-700">Bantuan & FAQ</Link>
                     </div>
                 </div>

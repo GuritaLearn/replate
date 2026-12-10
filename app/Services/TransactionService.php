@@ -176,12 +176,13 @@ class TransactionService
 
             $lockedTx->status = TransactionStatus::COMPLETED;
             $lockedTx->completed_at = now();
-            $lockedTx->save();
 
             // Update stok produk
             $product = Product::where('id', $lockedTx->product_id)->lockForUpdate()->firstOrFail();
             $boughtQty = max(1, (int) ($lockedTx->quantity ?? 1));
             $currentQty = max(0, (int) ($product->quantity ?? 1));
+            $lockedTx->weight_grams = $product->weightForQuantity($boughtQty);
+            $lockedTx->save();
 
             if ($boughtQty >= $currentQty) {
                 $newProductStatus = match ($lockedTx->type) {
@@ -199,9 +200,7 @@ class TransactionService
                     ->update(['status' => BarterOfferStatus::REJECTED]);
             } else {
                 $newQty = $currentQty - $boughtQty;
-                $newWeight = ($product->weight_grams > 0)
-                    ? max(0, (int) round(($product->weight_grams / $currentQty) * $newQty))
-                    : 0;
+                $newWeight = max(0, (int) $product->weight_grams - $lockedTx->weight_grams);
                 $product->update([
                     'quantity' => $newQty,
                     'weight_grams' => $newWeight,

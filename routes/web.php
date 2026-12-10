@@ -106,6 +106,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/products/{product}/report', [ReportController::class, 'store'])->name('reports.store');
     Route::post('/users/{user}/report', [ReportController::class, 'storeUserReport'])->name('reports.user.store');
     Route::get('/reports/{report}', [ReportController::class, 'show'])->name('reports.show');
+    Route::get('/reports/{report}/media/{collection}/{index}', [ReportController::class, 'media'])
+        ->where(['collection' => 'evidence|appeal', 'index' => '[0-3]'])
+        ->name('reports.media');
     Route::post('/reports/{report}/appeal', [ReportController::class, 'submitAppeal'])->name('reports.appeal');
     
     // Notifikasi

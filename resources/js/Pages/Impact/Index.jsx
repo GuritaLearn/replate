@@ -105,7 +105,7 @@ function ImpactContent({ impact, topContributors = [] }) {
                             Transparansi & Dampak Lingkungan Desa
                         </h1>
                         <p className="text-sm sm:text-base text-gray-600 mt-2.5 max-w-3xl leading-relaxed">
-                            Agregasi data riil sirkulasi pangan, reduksi emisi gas rumah kaca, dan pemberdayaan ekonomi sirkular masyarakat desa secara transparan dan akuntabel.
+                            Ringkasan transaksi selesai di Replate. Estimasi berat memakai catatan per transaksi, sedangkan estimasi lingkungan memakai faktor hitung internal.
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 flex-shrink-0">
@@ -113,11 +113,18 @@ function ImpactContent({ impact, topContributors = [] }) {
                             href="/impact/report"
                             className="inline-flex items-center gap-2 px-5 py-3 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-900 text-sm font-bold rounded-xl transition shadow-xs"
                         >
-                            <FileText size={17} className="text-emerald-700" /> Dokumen Laporan ESG
+                            <FileText size={17} className="text-emerald-700" /> Laporan Dampak
                         </Link>
                     </div>
                 </div>
             </div>
+
+            {impact?.transactions_missing_weight_snapshot > 0 && (
+                <aside className="p-4 bg-amber-50 border border-amber-300 rounded-xl text-sm text-amber-950">
+                    <strong>Data berat belum lengkap.</strong>{' '}
+                    {impact.transactions_missing_weight_snapshot.toLocaleString('id-ID')} transaksi selesai tidak memiliki snapshot berat dan tidak masuk dalam metrik berat maupun estimasi turunannya.
+                </aside>
+            )}
 
             {/* 4 Key Performance Metrics */}
             <div>
@@ -131,18 +138,18 @@ function ImpactContent({ impact, topContributors = [] }) {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
                     <StatWidget
-                        title="Food Waste Dicegah"
+                        title="Berat pangan pada transaksi selesai"
                         value={impact?.total_weight_kg ?? 0}
                         unit="kg"
-                        subtitle={`≈ ${(impact?.total_meals_saved ?? 0).toLocaleString('id-ID')} porsi makanan diselamatkan`}
+                        subtitle={`≈ ${(impact?.total_meals_saved ?? 0).toLocaleString('id-ID')} porsi setara konsumsi manusia`}
                         icon={Scale}
                         theme="green"
                     />
                     <StatWidget
-                        title="Reduksi Emisi CO₂"
+                        title="Estimasi CO₂e"
                         value={impact?.total_co2_kg ?? 0}
                         unit="kg CO₂e"
-                        subtitle="Standar perhitungan FAO (1 kg sisa ≈ 2.5 kg CO₂)"
+                        subtitle="Faktor hitung internal Replate, bukan pengukuran lapangan"
                         icon={Leaf}
                         theme="emerald"
                     />
@@ -176,7 +183,7 @@ function ImpactContent({ impact, topContributors = [] }) {
                             </h2>
                         </div>
                         <p className="text-xs sm:text-sm text-gray-600 mb-6">
-                            Proporsi jenis komoditas dan makanan yang berhasil diedarkan kembali
+                            Proporsi berat transaksi yang memiliki snapshot per kategori pangan
                         </p>
 
                         <div className="space-y-5">
@@ -190,7 +197,7 @@ function ImpactContent({ impact, topContributors = [] }) {
                                         <div className="w-full bg-gray-100 h-3 rounded-full overflow-hidden">
                                             <div
                                                 className={`h-full rounded-full transition-all duration-300 ${categoryColors[catKey] ?? 'bg-green-600'}`}
-                                                style={{ width: `${Math.max(catData.percentage, 5)}%` }}
+                                                style={{ width: `${catData.percentage > 0 ? Math.max(catData.percentage, 5) : 0}%` }}
                                             />
                                         </div>
                                         <span className="text-xs text-gray-500 block font-medium">{catData.transactions} transaksi selesai</span>
@@ -213,7 +220,7 @@ function ImpactContent({ impact, topContributors = [] }) {
                             </h2>
                         </div>
                         <p className="text-xs sm:text-sm text-gray-600 mb-6">
-                            Jumlah transaksi terverifikasi berdasarkan metode pemanfaatan sirkular
+                            Jumlah transaksi selesai berdasarkan metode pemanfaatan sirkular
                         </p>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -247,11 +254,11 @@ function ImpactContent({ impact, topContributors = [] }) {
                 <div className="flex items-center gap-2.5 mb-1.5">
                     <Building size={22} className="text-emerald-600 flex-shrink-0" />
                     <h2 className="text-base sm:text-lg md:text-xl font-extrabold text-gray-900">
-                        Kontribusi Penyelamatan per Wilayah Desa
+                        Berat Transaksi Menurut Desa
                     </h2>
                 </div>
                 <p className="text-xs sm:text-sm text-gray-600 mb-6">
-                    Akumulasi kilogram makanan yang berhasil dicegah terbuang berdasarkan wilayah administratif desa
+                    Berat dari transaksi yang memiliki snapshot, dikelompokkan menurut desa asal produk.
                 </p>
 
                 {villages.length > 0 ? (
@@ -379,14 +386,14 @@ function ImpactContent({ impact, topContributors = [] }) {
                         href="/marketplace"
                         className="inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-white text-green-900 font-bold rounded-xl hover:bg-green-50 transition shadow-md text-sm sm:text-base"
                     >
-                        Jelajahi Marketplace
+                        Buka Marketplace
                         <ArrowRight size={18} />
                     </Link>
                     <Link
                         href="/impact/report"
                         className="inline-flex items-center justify-center gap-2 px-7 py-3.5 bg-emerald-800 text-white font-bold rounded-xl hover:bg-emerald-700 transition border border-emerald-700 text-sm sm:text-base"
                     >
-                        <FileText size={18} /> Unduh Laporan ESG
+                        <FileText size={18} /> Buka Laporan Dampak
                     </Link>
                 </div>
             </div>

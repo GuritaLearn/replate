@@ -427,7 +427,7 @@ export default function Reports({ reports = [] }) {
                                                         <div key={idx} className="relative rounded-xl overflow-hidden border border-gray-300 bg-gray-900 aspect-square flex items-center justify-center shadow-xs">
                                                             {isVid ? (
                                                                 <video
-                                                                    src={`/storage/${item}`}
+                                                                    src={`/reports/${r.id}/media/evidence/${idx}`}
                                                                     controls
                                                                     className="w-full h-full object-contain"
                                                                 />
@@ -436,14 +436,14 @@ export default function Reports({ reports = [] }) {
                                                                     type="button"
                                                                     onClick={() =>
                                                                         setPreviewMedia({
-                                                                            url: `/storage/${item}`,
+                                                                            url: `/reports/${r.id}/media/evidence/${idx}`,
                                                                             isVideo: false,
                                                                         })
                                                                     }
                                                                     className="group relative w-full h-full block bg-gray-100"
                                                                 >
                                                                     <img
-                                                                        src={`/storage/${item}`}
+                                                                        src={`/reports/${r.id}/media/evidence/${idx}`}
                                                                         alt={`Bukti #${idx + 1}`}
                                                                         className="w-full h-full object-cover"
                                                                     />
@@ -517,7 +517,7 @@ export default function Reports({ reports = [] }) {
                                                                 <div key={idx} className="relative rounded-xl overflow-hidden border border-gray-300 bg-gray-900 aspect-square flex items-center justify-center shadow-xs">
                                                                     {isVid ? (
                                                                         <video
-                                                                            src={`/storage/${item}`}
+                                                                            src={`/reports/${r.id}/media/appeal/${idx}`}
                                                                             controls
                                                                             className="w-full h-full object-contain"
                                                                         />
@@ -526,14 +526,14 @@ export default function Reports({ reports = [] }) {
                                                                             type="button"
                                                                             onClick={() =>
                                                                                 setPreviewMedia({
-                                                                                    url: `/storage/${item}`,
+                                                                                    url: `/reports/${r.id}/media/appeal/${idx}`,
                                                                                     isVideo: false,
                                                                                 })
                                                                             }
                                                                             className="group relative w-full h-full block bg-gray-100"
                                                                         >
                                                                             <img
-                                                                                src={`/storage/${item}`}
+                                                                                src={`/reports/${r.id}/media/appeal/${idx}`}
                                                                                 alt={`Sanggahan #${idx + 1}`}
                                                                                 className="w-full h-full object-cover"
                                                                             />

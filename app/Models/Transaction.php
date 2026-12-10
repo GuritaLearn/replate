@@ -22,6 +22,7 @@ class Transaction extends Model
         'status',
         'price',
         'quantity',
+        'weight_grams',
         'notes',
         'barter_notes',
         'proof_photo',
@@ -35,6 +36,7 @@ class Transaction extends Model
             'status' => TransactionStatus::class,
             'price' => 'integer',
             'quantity' => 'integer',
+            'weight_grams' => 'integer',
             'completed_at' => 'datetime',
         ];
     }
@@ -42,6 +44,24 @@ class Transaction extends Model
     protected static function booted(): void
     {
         static::creating(function (Transaction $transaction) {
+            if ($transaction->weight_grams === null && $transaction->product_id) {
+                $product = Product::find($transaction->product_id);
+
+                if ($product) {
+                    $type = $transaction->type instanceof \BackedEnum
+                        ? $transaction->type->value
+                        : (string) $transaction->type;
+
+                    if ($type === TransactionType::PARTNER_TRANSFER->value && $transaction->quantity === null) {
+                        $transaction->quantity = $product->quantity;
+                    }
+
+                    $transaction->weight_grams = $product->weightForQuantity(
+                        max(1, (int) ($transaction->quantity ?? 1))
+                    );
+                }
+            }
+
             if (empty($transaction->transaction_code)) {
                 $typeVal = $transaction->type instanceof \BackedEnum ? $transaction->type->value : (string) $transaction->type;
                 $prefix = match ($typeVal) {

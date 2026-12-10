@@ -26,7 +26,7 @@ export default function Footer() {
                         <div className="space-y-2.5 text-sm text-gray-300">
                             <Link href="/marketplace" className="block hover:text-green-400 transition">Marketplace Pangan</Link>
                             <Link href="/impact" className="block hover:text-green-400 transition">Portal Dampak Desa</Link>
-                            <Link href="/impact/report" className="block hover:text-green-400 transition">Laporan ESG</Link>
+                            <Link href="/impact/report" className="block hover:text-green-400 transition">Laporan Dampak</Link>
                             <Link href="/faq" className="block hover:text-green-400 transition">Pusat Bantuan & FAQ</Link>
                         </div>
                     </div>

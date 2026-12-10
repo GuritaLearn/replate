@@ -9,12 +9,7 @@ import {
     Droplets,
     HeartHandshake,
     Coins,
-    Award,
     Building2,
-    Calendar,
-    ShieldCheck,
-    CheckCircle2,
-    Share2,
 } from 'lucide-react';
 
 export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
@@ -31,7 +26,7 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
 
     return (
         <NavbarLayout>
-            <Head title="Laporan Dampak ESG & CSR | Replate" />
+            <Head title="Laporan Dampak Lingkungan & Sosial | Replate" />
 
             <div className="w-full space-y-8 print:m-0 print:p-0 print:max-w-none py-2 sm:py-4">
                 {/* Navigation & Header Controls (Hidden on print) */}
@@ -39,17 +34,18 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                     <div className="flex items-center gap-3.5">
                         <Link
                             href="/impact"
-                            className="p-2.5 text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-100 rounded-xl border border-gray-200 transition shadow-xs"
+                            aria-label="Kembali ke halaman dampak"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center p-2.5 text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-100 rounded-xl border border-gray-200 transition shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 focus-visible:ring-offset-2"
                         >
-                            <ArrowLeft size={18} />
+                            <ArrowLeft size={18} aria-hidden="true" />
                         </Link>
                         <div>
                             <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 flex items-center gap-2">
                                 <FileText size={22} className="text-emerald-600" />
-                                Laporan Dampak Keberlanjutan & CSR
+                                Laporan Dampak Lingkungan & Sosial
                             </h1>
                             <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
-                                Dokumen audit transparansi lingkungan & circular economy desa berstandar UNEP / FAO
+                                Ringkasan transaksi selesai dan estimasi dampak berdasarkan asumsi internal Replate.
                             </p>
                         </div>
                     </div>
@@ -59,7 +55,7 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                         <div className="flex bg-gray-100 p-1 rounded-xl text-xs sm:text-sm font-semibold border border-gray-200">
                             <button
                                 onClick={() => handlePeriodChange('all')}
-                                className={`px-3.5 py-1.5 rounded-lg transition ${
+                                className={`min-h-11 px-3.5 py-1.5 rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 focus-visible:ring-offset-2 ${
                                     currentPeriod === 'all'
                                         ? 'bg-white text-emerald-800 shadow-xs font-bold'
                                         : 'text-gray-600 hover:text-gray-900'
@@ -69,7 +65,7 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                             </button>
                             <button
                                 onClick={() => handlePeriodChange('year')}
-                                className={`px-3.5 py-1.5 rounded-lg transition ${
+                                className={`min-h-11 px-3.5 py-1.5 rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 focus-visible:ring-offset-2 ${
                                     currentPeriod === 'year'
                                         ? 'bg-white text-emerald-800 shadow-xs font-bold'
                                         : 'text-gray-600 hover:text-gray-900'
@@ -79,7 +75,7 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                             </button>
                             <button
                                 onClick={() => handlePeriodChange('month')}
-                                className={`px-3.5 py-1.5 rounded-lg transition ${
+                                className={`min-h-11 px-3.5 py-1.5 rounded-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 focus-visible:ring-offset-2 ${
                                     currentPeriod === 'month'
                                         ? 'bg-white text-emerald-800 shadow-xs font-bold'
                                         : 'text-gray-600 hover:text-gray-900'
@@ -92,7 +88,7 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                         {/* Print / Save PDF Button */}
                         <button
                             onClick={handlePrint}
-                            className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl shadow-xs transition active:scale-95"
+                            className="inline-flex min-h-11 items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-xl shadow-xs transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 focus-visible:ring-offset-2"
                         >
                             <Printer size={16} />
                             Cetak / PDF
@@ -109,11 +105,11 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                                 <Leaf size={24} className="text-emerald-700" />
                                 <span className="text-2xl font-black tracking-tight text-emerald-800">REPLATE</span>
                                 <span className="text-xs px-2.5 py-0.5 bg-emerald-100 text-emerald-900 rounded-lg font-bold uppercase border border-emerald-200">
-                                    ESG REPORT
+                                    RINGKASAN
                                 </span>
                             </div>
                             <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 mt-2">
-                                Laporan Metrik Dampak Lingkungan & Tanggung Jawab Sosial (CSR)
+                                Ringkasan Dampak Lingkungan & Sosial
                             </h2>
                             <p className="text-xs sm:text-sm text-gray-600 mt-1">
                                 Platform Penyelamatan Makanan Surplus Desa Terintegrasi
@@ -121,7 +117,7 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                         </div>
                         <div className="text-left sm:text-right text-xs sm:text-sm text-gray-600 space-y-1">
                             <div>
-                                Dokumen ID: <strong className="text-gray-900 font-mono font-bold">RPT-ESG-{new Date().getFullYear()}</strong>
+                                Jenis: <strong className="text-gray-900 font-bold">Ringkasan dampak</strong>
                             </div>
                             <div>
                                 Waktu Terbit: <span className="text-gray-800 font-semibold">{esg?.generated_at}</span>
@@ -132,10 +128,16 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                         </div>
                     </div>
 
-                    {/* Executive Summary */}
                     <div className="p-5 bg-emerald-50 border border-emerald-200 rounded-2xl text-sm text-emerald-950 leading-relaxed">
-                        <strong className="font-bold text-emerald-900">Ringkasan Eksekutif:</strong> Melalui ekosistem circular economy Replate, inisiatif penyelamatan makanan surplus telah berhasil mengalihkan potensi sampah organik dari tempat pembuangan akhir (TPA), menekan emisi gas rumah kaca, dan mendistribusikan nutrisi layak konsumsi bagi warga serta bahan baku kompos untuk mitra tani desa.
+                        Laporan ini merangkum transaksi yang selesai di Replate. Berat per transaksi berasal dari snapshot saat transaksi diselesaikan. Emisi, metana, jejak air, dan porsi merupakan estimasi dengan faktor internal, bukan hasil pengukuran lapangan atau audit pihak ketiga.
                     </div>
+
+                    {metrics.transactions_missing_weight_snapshot > 0 && (
+                        <aside className="p-4 bg-amber-50 border border-amber-300 rounded-xl text-sm text-amber-950">
+                            <strong>Data berat belum lengkap.</strong>{' '}
+                            {metrics.transactions_missing_weight_snapshot.toLocaleString('id-ID')} transaksi dalam periode ini tidak memiliki snapshot berat, sehingga tidak masuk dalam metrik berat dan estimasi turunannya.
+                        </aside>
+                    )}
 
                     {/* Key Metrics Grid */}
                     <div>
@@ -146,7 +148,7 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                             <div className="p-5 bg-gray-50 rounded-2xl border border-gray-200">
                                 <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700">
                                     <Leaf size={16} className="text-emerald-600" />
-                                    Food Rescued
+                                    Berat pangan pada transaksi selesai
                                 </div>
                                 <div className="text-2xl sm:text-3xl font-extrabold text-gray-900 mt-2">
                                     {metrics.total_food_rescued_kg?.toLocaleString('id-ID')} <span className="text-xs sm:text-sm font-semibold text-gray-500">kg</span>
@@ -159,20 +161,20 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                             <div className="p-5 bg-gray-50 rounded-2xl border border-gray-200">
                                 <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700">
                                     <Flame size={16} className="text-teal-600" />
-                                    Reduksi CO₂e
+                                    Estimasi CO₂e
                                 </div>
                                 <div className="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-2">
                                     {metrics.co2_avoided_kg?.toLocaleString('id-ID')} <span className="text-xs sm:text-sm font-semibold text-gray-500">kg</span>
                                 </div>
                                 <div className="text-xs text-gray-600 font-medium mt-1">
-                                    Emisi TPA Dicegah
+                                    Estimasi internal Replate
                                 </div>
                             </div>
 
                             <div className="p-5 bg-gray-50 rounded-2xl border border-gray-200">
                                 <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-700">
                                     <Droplets size={16} className="text-blue-600" />
-                                    Jejak Air (Water)
+                                    Estimasi jejak air
                                 </div>
                                 <div className="text-2xl sm:text-3xl font-extrabold text-blue-800 mt-2">
                                     {(metrics.water_footprint_saved_liters / 1000)?.toFixed(1)} <span className="text-xs sm:text-sm font-semibold text-gray-500">kL</span>
@@ -191,7 +193,7 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                                     {metrics.methane_avoided_kg?.toLocaleString('id-ID')} <span className="text-xs sm:text-sm font-semibold text-gray-500">kg</span>
                                 </div>
                                 <div className="text-xs text-gray-600 font-medium mt-1">
-                                    CH₄ Organik Dicegah
+                                    Estimasi metana
                                 </div>
                             </div>
                         </div>
@@ -200,18 +202,18 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                     {/* Social & Economic Metrics */}
                     <div>
                         <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-gray-500 mb-4">
-                            2. Manfaat Sosial & Ekonomi Warga (Social & Governance)
+                            2. Manfaat Sosial & Ekonomi Warga
                         </h3>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div className="p-5 bg-gray-50 rounded-2xl border border-gray-200">
                                 <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-700">
                                     <HeartHandshake size={16} className="text-red-500" />
-                                    Porsi Makanan Tersalurkan
+                                    Estimasi porsi setara konsumsi manusia
                                 </div>
                                 <div className="text-xl sm:text-2xl font-extrabold text-gray-900 mt-2">
                                     ~{metrics.meals_distributed?.toLocaleString('id-ID')} Porsi
                                 </div>
-                                <p className="text-xs text-gray-600 mt-1">Berdasarkan porsi makan rata-rata 350g</p>
+                                <p className="text-xs text-gray-600 mt-1">Perkiraan dari berat pangan layak konsumsi, memakai asumsi 350 g per porsi.</p>
                             </div>
 
                             <div className="p-5 bg-gray-50 rounded-2xl border border-gray-200">
@@ -228,12 +230,12 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                             <div className="p-5 bg-gray-50 rounded-2xl border border-gray-200">
                                 <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-gray-700">
                                     <Building2 size={16} className="text-indigo-600" />
-                                    Mitra & Komunitas Terlibat
+                                    Akun warga & mitra terdaftar
                                 </div>
                                 <div className="text-xl sm:text-2xl font-extrabold text-indigo-800 mt-2">
                                     {globalImpact?.total_users || 0} Warga & {globalImpact?.total_partners || 0} Mitra
                                 </div>
-                                <p className="text-xs text-gray-600 mt-1">Jaringan pengolah limbah & UMKM desa</p>
+                                <p className="text-xs text-gray-600 mt-1">Jumlah saat ini, tidak dibatasi periode laporan.</p>
                             </div>
                         </div>
                     </div>
@@ -276,32 +278,16 @@ export default function Report({ esg, globalImpact, currentPeriod = 'all' }) {
                         </div>
                     </div>
 
-                    {/* Scientific Standards & Compliance Note */}
                     <div className="pt-6 border-t border-gray-200 text-xs sm:text-sm text-gray-600 space-y-3">
-                        <div className="flex items-center gap-2 font-bold text-gray-900 text-sm sm:text-base">
-                            <ShieldCheck size={18} className="text-emerald-600" />
-                            Standar Perhitungan & Metodologi Ilmiah
+                        <div className="font-bold text-gray-900 text-sm sm:text-base">
+                            Asumsi perhitungan
                         </div>
                         <ul className="list-disc list-inside space-y-1.5 pl-1">
-                            <li><strong className="text-gray-800">Kerangka Kerja:</strong> {standards.framework}</li>
+                            <li><strong className="text-gray-800">Status:</strong> {standards.framework}</li>
                             <li><strong className="text-gray-800">Faktor Emisi Karbon:</strong> {standards.emission_factor}</li>
-                            <li><strong className="text-gray-800">Faktor Reduksi Gas Metana:</strong> {standards.methane_factor}</li>
+                            <li><strong className="text-gray-800">Faktor estimasi metana:</strong> {standards.methane_factor}</li>
                             <li><strong className="text-gray-800">Jejak Air Virtual:</strong> {standards.water_factor}</li>
                         </ul>
-                    </div>
-
-                    {/* Signature / Validation Footer for Audit */}
-                    <div className="pt-8 border-t border-dashed border-gray-300 grid grid-cols-2 text-center text-xs sm:text-sm text-gray-600">
-                        <div>
-                            <p className="font-semibold text-gray-500">Diverifikasi Sistem</p>
-                            <p className="mt-8 font-bold text-gray-900 text-base">Replate Automated Engine</p>
-                            <p className="text-xs text-gray-400 mt-0.5">Verifikasi Terdesentralisasi</p>
-                        </div>
-                        <div>
-                            <p className="font-semibold text-gray-500">Disahkan Oleh</p>
-                            <p className="mt-8 font-bold text-gray-900 text-base">Admin & Pengelola BUMDes</p>
-                            <p className="text-xs text-gray-400 mt-0.5">Posko Sirkular Pangan</p>
-                        </div>
                     </div>
                 </div>
             </div>

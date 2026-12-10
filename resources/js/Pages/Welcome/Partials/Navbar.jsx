@@ -39,7 +39,7 @@ export default function Navbar({ auth }) {
         { label: 'Beranda', href: '/' },
         { label: 'Marketplace', href: '/marketplace', icon: ShoppingBasket },
         { label: 'Dampak Desa', href: '/impact', icon: Leaf },
-        { label: 'Laporan ESG', href: '/impact/report', icon: Receipt },
+        { label: 'Laporan Dampak', href: '/impact/report', icon: Receipt },
         { label: 'FAQ', href: '/faq', icon: HelpCircle },
     ];
 

@@ -84,7 +84,9 @@ class TransactionServiceRefactorTest extends TestCase
         $seller->refresh();
 
         $this->assertEquals(TransactionStatus::COMPLETED, $transaction->status);
+        $this->assertEquals(2000, $transaction->weight_grams);
         $this->assertEquals(1, $product->quantity); // 3 - 2 = 1 sisa stok
+        $this->assertEquals(1000, $product->weight_grams);
         $this->assertTrue($seller->points > 0);
     }
 
