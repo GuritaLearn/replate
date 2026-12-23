@@ -52,7 +52,7 @@ export default function DeleteUserForm({ className = '' }) {
                     Hapus Akun
                 </h2>
                 <p className="text-xs text-gray-500 mt-0.5">
-                    Setelah akun Anda dihapus, semua data dan riwayat transaksi akan dihapus secara permanen.
+                    Akun Anda akan dihapus permanen setelah konfirmasi. Tindakan ini tidak dapat dibatalkan.
                 </p>
             </header>
 

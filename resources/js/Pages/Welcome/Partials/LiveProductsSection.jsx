@@ -1,13 +1,8 @@
 import { Link } from '@inertiajs/react';
 import ProductImage from '@/Components/ui/ProductImage';
 import { formatTimeLeftShort } from '@/Utils/time';
-import { MapPin, Clock, ArrowRight, ShoppingBasket, CheckCircle2 } from 'lucide-react';
-
-const CONDITION_MAP = {
-    layak_konsumsi:    { label: 'Siap Konsumsi',  style: 'text-emerald-800 bg-emerald-50 border-emerald-200' },
-    layak_olah:        { label: 'Perlu Diolah',   style: 'text-amber-800 bg-amber-50 border-amber-200' },
-    layak_pakan_kompos:{ label: 'Pakan / Kompos', style: 'text-orange-800 bg-orange-50 border-orange-200' },
-};
+import { CONDITION_STYLE_MAP, getCategoryLabel } from '@/Utils/productMeta';
+import { MapPin, Clock, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 export default function LiveProductsSection({ products = [] }) {
     if (!products || products.length === 0) return null;
@@ -16,17 +11,16 @@ export default function LiveProductsSection({ products = [] }) {
         <section className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-12 py-16 sm:py-20 border-b border-gray-200">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
                 <div>
-                    <div className="flex items-center gap-2 mb-2">
-                        <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                    <div className="mb-2">
                         <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                            Penyelamatan Pangan Hari Ini
+                            Produk terbaru
                         </p>
                     </div>
                     <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight">
-                        Makanan Tersedia di Sekitarmu
+                        Pangan yang tersedia
                     </h2>
                     <p className="text-xs sm:text-sm text-gray-600 mt-1.5">
-                        Ambil lauk warung berdiskon, hasil panen kebun, atau donasi sebelum batas waktu habis.
+                        Pilih produk untuk membeli, barter, atau mengklaim donasi yang tersedia di marketplace.
                     </p>
                 </div>
 
@@ -41,7 +35,10 @@ export default function LiveProductsSection({ products = [] }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {products.map((product) => {
                     const isDiscounted = product.status === 'timeout_stage_1';
-                    const cond = CONDITION_MAP[product.condition] ?? { label: product.condition, style: 'text-gray-700 bg-gray-100 border-gray-200' };
+                    const timerEnd = product.status === 'timeout_stage_2' && product.timeout_at
+                        ? new Date(new Date(product.timeout_at).getTime() + 24 * 60 * 60 * 1000).toISOString()
+                        : product.timeout_at;
+                    const cond = CONDITION_STYLE_MAP[product.condition] ?? { label: product.condition, style: 'text-gray-700 bg-gray-100 border-gray-200' };
 
                     return (
                         <Link
@@ -52,7 +49,7 @@ export default function LiveProductsSection({ products = [] }) {
                             <div>
                                 <div className="relative aspect-4/3 w-full bg-gray-100 overflow-hidden">
                                     <ProductImage
-                                        src={product.image_url}
+                                        src={product.photo || product.image_url}
                                         alt={product.title}
                                         category={product.category}
                                         className="w-full h-full object-cover group-hover:scale-102 transition duration-200"
@@ -63,7 +60,7 @@ export default function LiveProductsSection({ products = [] }) {
                                         <div className="absolute top-2.5 left-2.5">
                                             <span className="text-[11px] font-bold px-2.5 py-1 bg-black/75 text-white rounded-md flex items-center gap-1 shadow-2xs">
                                                 <Clock size={11} className="text-amber-300" />
-                                                <span>{formatTimeLeftShort(product.timeout_at)}</span>
+                                                <span>{product.timer_paused ? 'Timer dijeda' : formatTimeLeftShort(timerEnd)}</span>
                                             </span>
                                         </div>
                                     )}
@@ -83,8 +80,8 @@ export default function LiveProductsSection({ products = [] }) {
                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${cond.style}`}>
                                             {cond.label}
                                         </span>
-                                        <span className="text-[11px] text-gray-500 capitalize">
-                                            {product.category?.replace('_', ' ')}
+                                        <span className="text-[11px] text-gray-600">
+                                            {getCategoryLabel(product.category)}
                                         </span>
                                     </div>
 

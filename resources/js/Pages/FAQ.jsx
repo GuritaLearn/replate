@@ -32,19 +32,15 @@ const faqData = [
         items: [
             {
                 question: 'Apa itu Replate?',
-                answer: 'Replate adalah platform digital sirkular pangan desa yang menghubungkan warga, warung, petani, dan UMKM penghasil surplus makanan dengan pihak yang membutuhkan: melalui jual-beli berdiskon, barter hasil bumi, donasi gratis, dan pengalihan ke mitra peternak & kompos.',
+                answer: 'Replate adalah marketplace untuk membeli, menawarkan, membarter, atau mendonasikan pangan berlebih.',
             },
             {
                 question: 'Siapa saja yang bisa menggunakan Replate?',
-                answer: 'Seluruh warga desa: rumah tangga, warung makan, petani, toko sembako, dan katering. Mitra pengolah seperti peternak sapi/kambing, pembudidaya maggot BSF, dan pengompos desa juga terintegrasi langsung.',
+                answer: 'Warga dan pelaku usaha di Banyuwangi dapat menggunakan marketplace. Mitra pengolah yang terdaftar juga dapat menerima pengajuan pengalihan produk.',
             },
             {
                 question: 'Apakah aplikasi Replate memungut biaya?',
-                answer: 'Tidak, Replate 100% gratis digunakan oleh warga dan dikelola secara terdesentralisasi bersama BUMDes untuk ketahanan pangan desa.',
-            },
-            {
-                question: 'Apa itu BUMDes Hub / Titik Serah Terima?',
-                answer: 'BUMDes Hub adalah posko fisik di balai desa / kantor BUMDes yang berfungsi sebagai lokasi serah terima pangan, pos penukaran RePoin sembako, dan pusat koordinasi logistik mitra desa.',
+                answer: 'Replate tidak memproses pembayaran di aplikasi. Pembeli dan penjual menyepakati pembayaran serta serah terima secara langsung.',
             },
         ],
     },
@@ -91,7 +87,7 @@ const faqData = [
         items: [
             {
                 question: 'Apa itu RePoin dan bagaimana perhitungannya?',
-                answer: 'RePoin adalah poin apresiasi yang otomatis didapatkan penjual/pendonor setiap berhasil menyelamatkan makanan. Formula perolehan: Layak Konsumsi = 3 poin/kg, Bahan Olahan = 2 poin/kg, Pakan Ternak & Kompos = 1 poin/kg.',
+                answer: 'RePoin adalah poin apresiasi yang otomatis didapatkan penjual/pendonor setiap berhasil menyelamatkan makanan. Formula perolehan: Layak Konsumsi Langsung = 3 poin/kg, Layak Konsumsi Perlu Dimasak/Diolah = 2 poin/kg, Pakan Hewan/Kompos = 1 poin/kg.',
             },
             {
                 question: 'Kapan saldo RePoin bertambah?',
@@ -99,7 +95,7 @@ const faqData = [
             },
             {
                 question: 'Bagaimana cara menukarkan RePoin?',
-                answer: 'Kunjungi halaman RePoin (/points) untuk melihat katalog reward (paket beras, minyak goreng, gula pasir, voucher diskon). Kunjungi BUMDes Hub dan tunjukkan Kode Unik Klaim QR Anda kepada petugas admin untuk mengambil barang.',
+                answer: 'Ajukan penukaran melalui halaman RePoin. Setelah tiket klaim dibuat, ikuti petunjuk di tiket dan tunjukkan kode penukaran kepada admin atau mitra yang menyerahkan reward.',
             },
         ],
     },
@@ -107,12 +103,12 @@ const faqData = [
         category: 'Timeout & Mitra Pengolah Desa',
         items: [
             {
-                question: 'Apa itu alih fungsi otomatis berjenjang (3-Stage Timeout)?',
-                answer: 'Tahap 1 (75% durasi): Diskon harga otomatis 25% agar cepat terjual. Tahap 2 (100% durasi): Otomatis dialihkan ke jalur donasi gratis. Tahap 3 (24 jam pasca donasi): Otomatis dialihkan ke tugas penjemputan mitra peternak & kompos desa.',
+                question: 'Apa yang terjadi pada produk yang belum terjual?',
+                answer: 'Saat 75% durasi tayang terlewati, harga produk yang belum terjual turun 25%. Saat durasi habis, produk masuk status donasi. Jika belum diklaim dalam 24 jam, sistem mencari mitra aktif yang sesuai. Pengalihan bergantung pada ketersediaan mitra.',
             },
             {
                 question: 'Siapa itu Mitra Pengolah dan apa tugasnya?',
-                answer: 'Mitra Pengolah adalah kelompok peternak, pembudidaya maggot, dan pengelola kompos organik desa yang bertugas mengambil sisa makanan yang tidak habis atau makanan basi untuk dimanfaatkan sebagai pakan dan pupuk.',
+                answer: 'Mitra Pengolah adalah akun yang dapat menerima pengajuan pengalihan produk sesuai kategori. Pengambilan dan penanganan produk perlu dikonfirmasi oleh pihak yang terlibat.',
             },
         ],
     },
@@ -121,7 +117,7 @@ const faqData = [
         items: [
             {
                 question: 'Bagaimana jika makanan yang diterima ternyata basi / rusak?',
-                answer: 'Pembeli dapat menekan tombol "Laporkan Basi / Sengketa" di halaman detail transaksi sebelum menekan selesai. Status transaksi akan beralih menjadi sengketa, dan sisa bahan tersebut otomatis diarahkan ke pos mitra pengolah untuk dijadikan kompos tanpa terbuang ke TPA.',
+                answer: 'Jika transaksi sudah dikonfirmasi penjual, pembeli dapat memilih Laporkan Basi / Sengketa di halaman detail transaksi. Sistem membuat tiket Drop-Off BUMDes. Pengalihan ke mitra aktif bergantung pada ketersediaan mitra.',
             },
             {
                 question: 'Bagaimana cara menjadi Penjual Olahan Terverifikasi (UMKM)?',
@@ -146,36 +142,24 @@ const faqData = [
             },
             {
                 question: 'Apa saja kewajiban dan tugas Mitra Pengolah?',
-                answer: 'Mitra wajib: (1) Merespons dan mengambil sisa pangan yang dialihkan sistem dalam waktu 24 jam; (2) Memastikan kendaraan pengambilan layak dan higienis; (3) Melaporkan jumlah penerimaan aktual (kg) ke sistem setelah pengambilan selesai sebagai bukti daur ulang. Mitra yang tidak responsif selama 3 kali berturut-turut dapat dinonaktifkan oleh admin.',
+                answer: 'Jika sistem membuat pengalihan, mitra menerima notifikasi dan permintaan transaksi. Pengambilan perlu dikoordinasikan dan dikonfirmasi oleh pihak yang terlibat.',
             },
             {
                 question: 'Apakah Mitra Pengolah mendapat kompensasi atau keuntungan?',
-                answer: 'Mitra mendapatkan: (1) Suplai bahan pakan/kompos organik secara gratis atau dengan harga sangat terjangkau; (2) Akses ke dashboard khusus untuk melihat jadwal penjemputan dan riwayat penerimaan; (3) Sertifikat kontribusi lingkungan dari BUMDes sebagai bukti partisipasi program sirkular desa yang dapat digunakan untuk pengajuan CSR atau hibah desa.',
-            },
-            {
-                question: 'Berapa kapasitas minimum penerimaan untuk bisa menjadi Mitra?',
-                answer: 'Tidak ada batas minimum yang ketat. Mitra dengan kapasitas kecil pun bisa bergabung (misalnya pembudidaya maggot skala rumahan yang sanggup menerima 5 kg/minggu). Yang terpenting adalah komitmen untuk hadir dan mengambil sisa pangan sesuai jadwal yang disepakati bersama admin BUMDes.',
+                answer: 'Replate tidak menetapkan kompensasi atau menerbitkan sertifikat kontribusi secara otomatis. Mitra dan pihak terkait perlu menyepakati pengambilan serta pemanfaatan produk.',
             },
         ],
     },
     {
-        category: 'Akun & Keamanan Data',
+        category: 'Akun & Profil',
         items: [
             {
-                question: 'Data apa saja yang dikumpulkan Replate dari pengguna?',
-                answer: 'Replate hanya mengumpulkan data yang diperlukan untuk operasional platform: nama, nomor telepon/email, desa asal, dan riwayat transaksi anonim. Data tidak dijual kepada pihak ketiga manapun dan dikelola sepenuhnya oleh BUMDes setempat sesuai prinsip kedaulatan data desa.',
-            },
-            {
                 question: 'Bagaimana cara mengubah kata sandi atau email akun saya?',
-                answer: 'Masuk ke menu Profil → Pengaturan Akun → pilih "Ubah Email" atau "Ubah Kata Sandi". Anda akan menerima kode verifikasi OTP ke nomor telepon atau email terdaftar untuk mengonfirmasi perubahan.',
-            },
-            {
-                question: 'Apa yang terjadi jika akun saya tidak aktif dalam waktu lama?',
-                answer: 'Akun yang tidak aktif lebih dari 12 bulan akan diarsipkan secara otomatis. Saldo RePoin Anda tetap tersimpan dan dapat diaktifkan kembali dengan login. Listing produk aktif akan dinonaktifkan sementara selama periode tidak aktif.',
+                answer: 'Buka Pengaturan Profil. Ubah email di bagian Informasi Pribadi, lalu pilih Simpan Perubahan. Untuk mengganti kata sandi, gunakan bagian Perbarui Kata Sandi dan masukkan kata sandi saat ini.',
             },
             {
                 question: 'Apakah saya bisa menghapus akun dan data saya secara permanen?',
-                answer: 'Ya. Anda dapat mengajukan penghapusan akun melalui menu Profil → Pengaturan → "Hapus Akun". Admin BUMDes akan memproses permintaan dalam 7 hari kerja. Riwayat transaksi yang telah selesai disimpan dalam laporan agregat anonim desa sesuai kebijakan tata kelola BUMDes.',
+                answer: 'Buka Pengaturan Profil, pilih Hapus Akun, lalu konfirmasi dengan kata sandi Anda. Penghapusan dilakukan langsung dan tidak dapat dibatalkan.',
             },
         ],
     },
@@ -188,11 +172,7 @@ const faqData = [
             },
             {
                 question: 'Notifikasi apa saja yang akan saya terima dari Replate?',
-                answer: 'Anda akan mendapat notifikasi untuk: (1) pesanan masuk/dikonfirmasi, (2) diskon otomatis tahap 1 produk Anda, (3) produk yang hampir kedaluwarsa, (4) RePoin yang baru masuk, (5) pengumuman program desa dari admin BUMDes.',
-            },
-            {
-                question: 'Apakah notifikasi bisa dimatikan untuk kategori tertentu?',
-                answer: 'Ya. Buka Profil → Pengaturan Notifikasi, lalu pilih kategori notifikasi mana yang ingin dinyalakan atau dimatikan secara individual. Notifikasi darurat dari admin BUMDes tidak dapat dimatikan demi kepentingan keselamatan warga.',
+                answer: 'Notifikasi dapat dikirim untuk pesanan, perubahan status produk, transaksi, percakapan, dan RePoin.',
             },
         ],
     },
@@ -201,11 +181,11 @@ const faqData = [
         items: [
             {
                 question: 'Apakah Replate bisa diakses tanpa koneksi internet?',
-                answer: 'Replate adalah aplikasi berbasis web yang membutuhkan koneksi internet untuk transaksi real-time. Namun, halaman katalog produk yang pernah dibuka akan tersimpan sementara di cache browser sehingga bisa dilihat secara offline dalam kondisi terbatas.',
+                answer: 'Tidak. Replate membutuhkan koneksi internet untuk membuka katalog, mengelola akun, mengirim pesan, dan melakukan transaksi. Katalog belum tersedia secara offline.',
             },
             {
                 question: 'Apakah Replate tersedia sebagai aplikasi mobile (Android/iOS)?',
-                answer: 'Saat ini Replate diakses melalui browser di smartphone maupun komputer. Versi Progressive Web App (PWA) memungkinkan Anda "menginstal" Replate di layar utama smartphone seperti aplikasi native tanpa perlu mengunduh dari toko aplikasi.',
+                answer: 'Belum ada aplikasi native Android atau iOS. Replate digunakan melalui browser di ponsel maupun komputer.',
             },
             {
                 question: 'Browser apa yang direkomendasikan untuk menggunakan Replate?',

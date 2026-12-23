@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import ConfirmModal from '@/Components/ConfirmModal';
+import ProductImage from '@/Components/ui/ProductImage';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Package,
@@ -141,17 +142,12 @@ export default function Dashboard({ pending, completed, totalWeight, pointHistor
                                         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                                             {/* Product Info & Photo */}
                                             <div className="flex items-start gap-4 flex-1">
-                                                {product?.photo ? (
-                                                    <img
-                                                        src={`/storage/${product.photo}`}
-                                                        alt={product.title}
-                                                        className="w-20 h-20 rounded-xl object-cover border border-gray-200 flex-shrink-0"
-                                                    />
-                                                ) : (
-                                                    <div className="w-20 h-20 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 flex-shrink-0">
-                                                        <Package size={28} />
-                                                    </div>
-                                                )}
+                                                <ProductImage
+                                                    src={product?.photo}
+                                                    alt={product?.title || 'Foto Produk'}
+                                                    containerClassName="w-20 h-20 rounded-xl overflow-hidden border border-gray-200 flex-shrink-0 bg-gray-100"
+                                                    aspect="aspect-square"
+                                                />
 
                                                 <div className="space-y-1.5 flex-1 min-w-0">
                                                     <div className="flex items-center gap-2 flex-wrap">

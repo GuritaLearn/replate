@@ -16,9 +16,9 @@ use Carbon\Carbon;
 
 class DemoDataSeeder extends Seeder
 {
-    private const DEMO_DESA = 'Tukangkayu';
-    private const DEMO_KECAMATAN = 'Banyuwangi';
-    private const DEMO_ADDRESS = 'Kelurahan Tukangkayu, Kecamatan Banyuwangi';
+    private const DEMO_DESA = 'Bajulmati';
+    private const DEMO_KECAMATAN = 'Wongsorejo';
+    private const DEMO_ADDRESS = 'Desa Bajulmati, Kecamatan Wongsorejo';
 
     public function run(): void
     {
@@ -149,27 +149,27 @@ class DemoDataSeeder extends Seeder
             [
                 'user' => $users[0], 'title' => 'Nasi Kotak Ayam Bakar',
                 'description' => 'Sisa katering pernikahan kemarin, bersih dan layak konsumsi. Dikemas dalam kotak styrofoam higienis. Nasi masih pulen, ayam bakar utuh.',
-                'category' => 'mentah', 'condition' => 'layak_konsumsi',
+                'category' => 'siap_santap', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 7500, 'quantity' => 25, 'unit' => 'kotak',
                 'mode' => 'sell_and_barter', 'price' => 8000, 'barter' => 'Beras, telur, atau hasil kebun',
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Ambil sebelum jam 5 sore, ketuk pintu atau WA dulu',
-                'hours' => 36,
+                'hours' => 4,
             ],
             [
                 'user' => $users[1], 'title' => 'Sayuran Layu Campur (wortel, bayam, kangkung)',
                 'description' => 'Sayuran dari pasar tadi pagi, agak layu tapi masih bisa ditumis atau dijadikan jus. Tidak ada yang busuk.',
-                'category' => 'mentah', 'condition' => 'layak_olah',
+                'category' => 'sayur', 'condition' => 'layak_olah',
                 'weight_grams' => 3000, 'quantity' => 3, 'unit' => 'kg',
                 'mode' => 'sell', 'price' => 3000, 'barter' => null,
                 'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Sudah dititipkan di pos sejak jam 10 pagi',
-                'hours' => 96,
+                'hours' => 72,
             ],
             [
                 'user' => $users[4], 'title' => 'Nasi Putih Sisa Warung',
                 'description' => 'Nasi putih sisa jualan hari ini, belum basi, masih hangat. Cocok untuk pakan ternak atau diolah ulang.',
-                'category' => 'mentah', 'condition' => 'layak_pakan_kompos',
+                'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos',
                 'weight_grams' => 5000, 'quantity' => 5, 'unit' => 'kg',
                 'mode' => 'donate', 'price' => null, 'barter' => null,
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
@@ -179,27 +179,28 @@ class DemoDataSeeder extends Seeder
             [
                 'user' => $users[5], 'title' => 'Lauk Pauk Sisa Katering (rendang, sambal goreng)',
                 'description' => 'Sisa katering aqiqah, porsi berlebih. Lauk masih segar, baru dimasak 4 jam lalu. Rendang 2kg, sambal goreng 1kg.',
-                'category' => 'mentah', 'condition' => 'layak_konsumsi',
+                'category' => 'siap_santap', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 4000, 'quantity' => 15, 'unit' => 'porsi',
                 'mode' => 'sell_and_barter', 'price' => 6000, 'barter' => 'Beras 1kg atau telur per porsi',
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'WA dulu sebelum datang, bisa antar kalau dekat',
-                'hours' => 24,
+                'hours' => 4,
             ],
             [
                 'user' => $users[6], 'title' => 'Roti Tawar & Roti Manis (hampir expired)',
                 'description' => 'Expired besok, masih aman dikonsumsi hari ini. Roti tawar 5 bungkus dan roti manis 10 biji. Kondisi baik, kemasan utuh.',
-                'category' => 'mentah', 'condition' => 'layak_konsumsi',
+                'category' => 'roti_kue', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 2500, 'quantity' => 15, 'unit' => 'bungkus',
                 'mode' => 'sell', 'price' => 3000, 'barter' => null,
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Buka jam 7 pagi - 9 malam',
-                'hours' => 18,
+                'hours' => 24,
+                'expired_at' => now()->addHours(24),
             ],
             [
                 'user' => $users[2], 'title' => 'Singkong Berlebih (panen kemarin)',
                 'description' => 'Hasil panen singkong berlebih, tidak sempat dijual ke pasar. Masih segar, baru dicabut kemarin sore.',
-                'category' => 'hasil_bumi', 'condition' => 'layak_konsumsi',
+                'category' => 'bahan_pokok', 'condition' => 'layak_olah',
                 'weight_grams' => 10000, 'quantity' => 10, 'unit' => 'kg',
                 'mode' => 'barter', 'price' => null, 'barter' => 'Beras, gula, minyak goreng, atau telur',
                 'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
@@ -209,7 +210,7 @@ class DemoDataSeeder extends Seeder
             [
                 'user' => $users[7], 'title' => 'Kulit Buah & Ampas Tahu',
                 'description' => 'Kulit jeruk, kulit pisang, kulit mangga, dan ampas tahu dari warung. Cocok untuk kompos atau pakan maggot BSF.',
-                'category' => 'mentah', 'condition' => 'layak_pakan_kompos',
+                'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos',
                 'weight_grams' => 6000, 'quantity' => 2, 'unit' => 'kg',
                 'mode' => 'donate', 'price' => null, 'barter' => null,
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
@@ -219,7 +220,7 @@ class DemoDataSeeder extends Seeder
             [
                 'user' => $users[10], 'title' => 'Jagung Manis (panen berlebih)',
                 'description' => 'Jagung manis panen melimpah dari ladang. Masih segar manis, baru dipetik tadi pagi.',
-                'category' => 'hasil_bumi', 'condition' => 'layak_konsumsi',
+                'category' => 'sayur', 'condition' => 'layak_olah',
                 'weight_grams' => 15000, 'quantity' => 15, 'unit' => 'kg',
                 'mode' => 'sell_and_barter', 'price' => 5000, 'barter' => 'Beras, minyak goreng, gula, atau tepung',
                 'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
@@ -229,7 +230,7 @@ class DemoDataSeeder extends Seeder
             [
                 'user' => $users[9], 'title' => 'Buah-buahan Overripe (pisang, pepaya)',
                 'description' => 'Pisang sudah sangat matang dan pepaya terlalu lunak. Masih sangat bagus untuk selai, smoothie, atau es buah.',
-                'category' => 'mentah', 'condition' => 'layak_olah',
+                'category' => 'buah', 'condition' => 'layak_olah',
                 'weight_grams' => 4000, 'quantity' => 13, 'unit' => 'pcs',
                 'mode' => 'sell', 'price' => 1500, 'barter' => null,
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
@@ -239,17 +240,17 @@ class DemoDataSeeder extends Seeder
             [
                 'user' => $users[12], 'title' => 'Sisa Masakan Padang (gulai, ayam pop)',
                 'description' => 'Sisa jualan restoran hari ini. Gulai nangka dan ayam pop bersih higienis. Masih layak makan, baru dimasak tadi pagi.',
-                'category' => 'mentah', 'condition' => 'layak_konsumsi',
+                'category' => 'siap_santap', 'condition' => 'layak_konsumsi',
                 'weight_grams' => 3000, 'quantity' => 10, 'unit' => 'porsi',
                 'mode' => 'sell_and_barter', 'price' => 7000, 'barter' => 'Beras atau sayuran segar',
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Ambil sebelum jam 9 malam, restoran tutup jam 10',
-                'hours' => 12,
+                'hours' => 4,
             ],
             [
                 'user' => $users[3], 'title' => 'Tempe & Tahu Sisa (agak asam)',
                 'description' => 'Tempe dan tahu dari pabrik langganan, sudah agak asam tapi masih bagus jika digoreng garing atau dibacem hari ini.',
-                'category' => 'mentah', 'condition' => 'layak_olah',
+                'category' => 'bahan_pokok', 'condition' => 'layak_olah',
                 'weight_grams' => 3000, 'quantity' => 3, 'unit' => 'kg',
                 'mode' => 'sell', 'price' => 4000, 'barter' => null,
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
@@ -259,12 +260,33 @@ class DemoDataSeeder extends Seeder
             [
                 'user' => $users[11], 'title' => 'Daun Pisang Segar (berlebih)',
                 'description' => 'Daun pisang dari kebun belakang, terlalu banyak. Bisa untuk membungkus makanan, alas tumpeng, atau kompos.',
-                'category' => 'hasil_bumi', 'condition' => 'layak_konsumsi',
+                'category' => 'sayur', 'condition' => 'layak_olah',
                 'weight_grams' => 2000, 'quantity' => 50, 'unit' => 'pcs',
                 'mode' => 'barter', 'price' => null, 'barter' => 'Apa saja hasil kebun',
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Langsung ambil di kebun belakang, bilang ke Bu Endang',
-                'hours' => 96,
+                'hours' => 72,
+            ],
+            [
+                'user' => $users[9], 'title' => 'Biskuit & Susu Kemasan Mendekati Expired',
+                'description' => 'Stok minimarket mendekati tanggal kedaluwarsa 5 hari lagi. Kemasan masih tersegel rapat dan layak konsumsi.',
+                'category' => 'makanan_kemasan', 'condition' => 'layak_konsumsi',
+                'weight_grams' => 1500, 'quantity' => 6, 'unit' => 'bungkus',
+                'mode' => 'sell', 'price' => 4000, 'barter' => null,
+                'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
+                'pickup_notes' => 'Dititipkan di Posko BUMDes Bajulmati',
+                'hours' => 72,
+                'expired_at' => now()->addDays(5),
+            ],
+            [
+                'user' => $users[3], 'title' => 'Telur Ayam Surplus Peternak',
+                'description' => 'Telur ayam segar sisa stok pengiriman, cangkang utuh dan masih layak konsumsi.',
+                'category' => 'daging_ikan_telur', 'condition' => 'layak_olah',
+                'weight_grams' => 2000, 'quantity' => 2, 'unit' => 'kg',
+                'mode' => 'sell_and_barter', 'price' => 18000, 'barter' => 'Beras atau sayur kebun',
+                'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
+                'pickup_notes' => 'Ambil langsung di rumah, hubungi WA dulu',
+                'hours' => 24,
             ],
         ];
 
@@ -273,22 +295,22 @@ class DemoDataSeeder extends Seeder
             [
                 'user' => $verifiedSeller, 'title' => 'Kompos Organik Premium',
                 'description' => 'Kompos dari sisa sayuran dan buah-buahan. Sudah difermentasi 3 minggu. Siap pakai untuk kebun dan tanaman.',
-                'category' => 'olahan', 'condition' => 'layak_pakan_kompos',
+                'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos',
                 'weight_grams' => 10000, 'quantity' => 10, 'unit' => 'kg',
                 'mode' => 'sell_and_barter', 'price' => 2500, 'barter' => 'Sisa sayuran/buah untuk bahan kompos berikutnya',
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Buka setiap hari jam 8-5, bisa antar kalau beli banyak',
-                'hours' => 720,
+                'hours' => 168,
             ],
             [
                 'user' => $verifiedSeller, 'title' => 'Pupuk Cair Organik',
                 'description' => 'Pupuk cair dari fermentasi sisa buah dan sayuran. Bagus untuk tanaman hortikultura. Sudah diuji di kebun sendiri.',
-                'category' => 'olahan', 'condition' => 'layak_pakan_kompos',
+                'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos',
                 'weight_grams' => 5000, 'quantity' => 5, 'unit' => 'liter',
                 'mode' => 'sell', 'price' => 6000, 'barter' => null,
                 'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
                 'pickup_notes' => 'Sudah dititipkan, bilang nama ke petugas pos',
-                'hours' => 720,
+                'hours' => 168,
             ],
         ];
 
@@ -316,6 +338,7 @@ class DemoDataSeeder extends Seeder
                 'pickup_notes' => $p['pickup_notes'],
                 'timeout_at' => $timeoutAt,
                 'timeout_stage1_at' => $stage1At,
+                'expired_at' => $p['expired_at'] ?? null,
                 'status' => 'active',
             ]);
         }
@@ -351,46 +374,46 @@ class DemoDataSeeder extends Seeder
 
         $completedData = [
             // UMKM Berkah Kompos (Verified Seller - seller@replate.com)
-            ['buyer' => $users[2], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Kompos Organik Super', 'weight' => 5000, 'qty' => 5, 'unit' => 'kg', 'price' => 3000, 'days_ago' => 20, 'rating' => 5, 'comment' => 'Kompos kualitas premium! Tanaman cabai di pekarangan rumah saya jadi subur dan berbuah lebat.'],
-            ['buyer' => $users[0], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Pupuk Kascing Organik', 'weight' => 3000, 'qty' => 3, 'unit' => 'kg', 'price' => 4000, 'days_ago' => 15, 'rating' => 5, 'comment' => 'Sangat recommended, tanah jadi gembur dan tidak bau. Penjual sangat ramah dan edukatif.'],
-            ['buyer' => $users[3], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Media Tanam Siap Pakai (10kg)', 'weight' => 10000, 'qty' => 1, 'unit' => 'karung', 'price' => 25000, 'days_ago' => 10, 'rating' => 4, 'comment' => 'Media tanam bagus dan subur. Karung sedikit kotor kena debu saat ambil tapi isinya top markotop.'],
-            ['buyer' => $users[7], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'POC Urin Kelinci Fermentasi (1L)', 'weight' => 1000, 'qty' => 2, 'unit' => 'botol', 'price' => 10000, 'days_ago' => 6, 'rating' => 5, 'comment' => 'Pupuk cairnya ampuh sekali, daun tanaman jadi hijau royo-royo. Pasti repeat order!'],
-            ['buyer' => $users[8], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Bibit Cabai Rawit & Polybag Kompos', 'weight' => 2000, 'qty' => 5, 'unit' => 'polybag', 'price' => 3000, 'days_ago' => 2, 'rating' => 5, 'comment' => 'Bibit segar dan sehat, packing aman pakai kardus. Terima kasih banyak Berkah Kompos!'],
+            ['buyer' => $users[2], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Kompos Organik Super', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 5000, 'qty' => 5, 'unit' => 'kg', 'price' => 3000, 'days_ago' => 20, 'rating' => 5, 'comment' => 'Kompos kualitas premium! Tanaman cabai di pekarangan rumah saya jadi subur dan berbuah lebat.'],
+            ['buyer' => $users[0], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Pupuk Kascing Organik', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 3000, 'qty' => 3, 'unit' => 'kg', 'price' => 4000, 'days_ago' => 15, 'rating' => 5, 'comment' => 'Sangat recommended, tanah jadi gembur dan tidak bau. Penjual sangat ramah dan edukatif.'],
+            ['buyer' => $users[3], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Media Tanam Siap Pakai (10kg)', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 10000, 'qty' => 1, 'unit' => 'karung', 'price' => 25000, 'days_ago' => 10, 'rating' => 4, 'comment' => 'Media tanam bagus dan subur. Karung sedikit kotor kena debu saat ambil tapi isinya top markotop.'],
+            ['buyer' => $users[7], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'POC Urin Kelinci Fermentasi (1L)', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 1000, 'qty' => 2, 'unit' => 'botol', 'price' => 10000, 'days_ago' => 6, 'rating' => 5, 'comment' => 'Pupuk cairnya ampuh sekali, daun tanaman jadi hijau royo-royo. Pasti repeat order!'],
+            ['buyer' => $users[8], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Bibit Cabai Rawit & Polybag Kompos', 'category' => 'sayur', 'condition' => 'layak_olah', 'weight' => 2000, 'qty' => 5, 'unit' => 'polybag', 'price' => 3000, 'days_ago' => 2, 'rating' => 5, 'comment' => 'Bibit segar dan sehat, packing aman pakai kardus. Terima kasih banyak Berkah Kompos!'],
 
             // Warga Budiman (user@replate.com)
-            ['buyer' => $users[1], 'seller' => $users[0], 'type' => 'sale', 'title' => 'Nasi Gudeg Sisa Hajatan', 'weight' => 3000, 'qty' => 12, 'unit' => 'porsi', 'price' => 5000, 'days_ago' => 30, 'rating' => 5, 'comment' => 'Gudegnya masih lezat dan ayamnya empuk. Porsi berlimpah, keluarga di rumah senang sekali.'],
-            ['buyer' => $users[10], 'seller' => $users[0], 'type' => 'barter', 'title' => 'Buah Mangga Manalagi Kebun', 'weight' => 4000, 'qty' => 4, 'unit' => 'kg', 'price' => null, 'days_ago' => 14, 'rating' => 5, 'comment' => 'Mangganya manis legit, segar baru dipetik dari pohon. Barter yang sangat menyenangkan!'],
-            ['buyer' => $users[4], 'seller' => $users[0], 'type' => 'sale', 'title' => 'Pisang Raja Matang Pohon', 'weight' => 3500, 'qty' => 2, 'unit' => 'sisir', 'price' => 9000, 'days_ago' => 4, 'rating' => 4, 'comment' => 'Pisang manis dan mulus, pas untuk pisang goreng sore hari. Komunikasi lewat WA sangat lancar.'],
+            ['buyer' => $users[1], 'seller' => $users[0], 'type' => 'sale', 'title' => 'Nasi Gudeg Sisa Hajatan', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 3000, 'qty' => 12, 'unit' => 'porsi', 'price' => 5000, 'days_ago' => 30, 'rating' => 5, 'comment' => 'Gudegnya masih lezat dan ayamnya empuk. Porsi berlimpah, keluarga di rumah senang sekali.'],
+            ['buyer' => $users[10], 'seller' => $users[0], 'type' => 'barter', 'title' => 'Buah Mangga Manalagi Kebun', 'category' => 'buah', 'condition' => 'layak_konsumsi', 'weight' => 4000, 'qty' => 4, 'unit' => 'kg', 'price' => null, 'days_ago' => 14, 'rating' => 5, 'comment' => 'Mangganya manis legit, segar baru dipetik dari pohon. Barter yang sangat menyenangkan!'],
+            ['buyer' => $users[4], 'seller' => $users[0], 'type' => 'sale', 'title' => 'Pisang Raja Matang Pohon', 'category' => 'buah', 'condition' => 'layak_konsumsi', 'weight' => 3500, 'qty' => 2, 'unit' => 'sisir', 'price' => 9000, 'days_ago' => 4, 'rating' => 4, 'comment' => 'Pisang manis dan mulus, pas untuk pisang goreng sore hari. Komunikasi lewat WA sangat lancar.'],
 
             // Katering Bu Ning (ning@replate.com)
-            ['buyer' => $users[3], 'seller' => $users[5], 'type' => 'sale', 'title' => 'Sayur Lodeh Sisa Katering', 'weight' => 2000, 'qty' => 8, 'unit' => 'porsi', 'price' => 3000, 'days_ago' => 28, 'rating' => 5, 'comment' => 'Sayur lodeh gurih sedap, masih hangat waktu dijemput. Bu Ning ramah sekali.'],
-            ['buyer' => $users[14], 'seller' => $users[5], 'type' => 'sale', 'title' => 'Opor Ayam Sisa Lebaran', 'weight' => 2000, 'qty' => 8, 'unit' => 'porsi', 'price' => 4000, 'days_ago' => 18, 'rating' => 4, 'comment' => 'Ayamnya empuk dan bumbu meresap. Berkah sekali ada platform Replate ini.'],
-            ['buyer' => $users[1], 'seller' => $users[5], 'type' => 'sale', 'title' => 'Nasi Tumpeng Mini Sisa Syukuran', 'weight' => 3500, 'qty' => 7, 'unit' => 'porsi', 'price' => 6000, 'days_ago' => 7, 'rating' => 5, 'comment' => 'Lauk pauk lengkap, higienis dan porsi melimpah. Katering Bu Ning selalu memuaskan!'],
+            ['buyer' => $users[3], 'seller' => $users[5], 'type' => 'sale', 'title' => 'Sayur Lodeh Sisa Katering', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 2000, 'qty' => 8, 'unit' => 'porsi', 'price' => 3000, 'days_ago' => 28, 'rating' => 5, 'comment' => 'Sayur lodeh gurih sedap, masih hangat waktu dijemput. Bu Ning ramah sekali.'],
+            ['buyer' => $users[14], 'seller' => $users[5], 'type' => 'sale', 'title' => 'Opor Ayam Sisa Lebaran', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 2000, 'qty' => 8, 'unit' => 'porsi', 'price' => 4000, 'days_ago' => 18, 'rating' => 4, 'comment' => 'Ayamnya empuk dan bumbu meresap. Berkah sekali ada platform Replate ini.'],
+            ['buyer' => $users[1], 'seller' => $users[5], 'type' => 'sale', 'title' => 'Nasi Tumpeng Mini Sisa Syukuran', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 3500, 'qty' => 7, 'unit' => 'porsi', 'price' => 6000, 'days_ago' => 7, 'rating' => 5, 'comment' => 'Lauk pauk lengkap, higienis dan porsi melimpah. Katering Bu Ning selalu memuaskan!'],
 
             // Warung Barokah (barokah@replate.com)
-            ['buyer' => $users[2], 'seller' => $users[4], 'type' => 'barter', 'title' => 'Nasi Kuning Sisa Warung', 'weight' => 2500, 'qty' => 10, 'unit' => 'porsi', 'price' => null, 'days_ago' => 22, 'rating' => 4, 'comment' => 'Nasi kuning wangi dan lauk sambal goreng tempenya mantap.'],
-            ['buyer' => $users[11], 'seller' => $users[4], 'type' => 'sale', 'title' => 'Sayur Asem & Tempe Goreng Lengkap', 'weight' => 2000, 'qty' => 5, 'unit' => 'porsi', 'price' => 2500, 'days_ago' => 11, 'rating' => 5, 'comment' => 'Segar banget sayur asemnya, cocok buat makan siang bersama tetangga.'],
-            ['buyer' => $users[9], 'seller' => $users[4], 'type' => 'sale', 'title' => 'Soto Ayam Kuah Bening Sisa Siang', 'weight' => 2500, 'qty' => 6, 'unit' => 'porsi', 'price' => 3000, 'days_ago' => 3, 'rating' => 3, 'comment' => 'Rasa enak dan gurih, tapi pas dijemput bungkus kuahnya agak bocor sedikit. Tapi tetap oke.'],
+            ['buyer' => $users[2], 'seller' => $users[4], 'type' => 'barter', 'title' => 'Nasi Kuning Sisa Warung', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 2500, 'qty' => 10, 'unit' => 'porsi', 'price' => null, 'days_ago' => 22, 'rating' => 4, 'comment' => 'Nasi kuning wangi dan lauk sambal goreng tempenya mantap.'],
+            ['buyer' => $users[11], 'seller' => $users[4], 'type' => 'sale', 'title' => 'Sayur Asem & Tempe Goreng Lengkap', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 2000, 'qty' => 5, 'unit' => 'porsi', 'price' => 2500, 'days_ago' => 11, 'rating' => 5, 'comment' => 'Segar banget sayur asemnya, cocok buat makan siang bersama tetangga.'],
+            ['buyer' => $users[9], 'seller' => $users[4], 'type' => 'sale', 'title' => 'Soto Ayam Kuah Bening Sisa Siang', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 2500, 'qty' => 6, 'unit' => 'porsi', 'price' => 3000, 'days_ago' => 3, 'rating' => 3, 'comment' => 'Rasa enak dan gurih, tapi pas dijemput bungkus kuahnya agak bocor sedikit. Tapi tetap oke.'],
 
             // Toko Roti Makmur (roti@replate.com)
-            ['buyer' => $users[7], 'seller' => $users[6], 'type' => 'sale', 'title' => 'Roti Tawar Mendekati Expired', 'weight' => 1500, 'qty' => 5, 'unit' => 'bungkus', 'price' => 2000, 'days_ago' => 25, 'rating' => 5, 'comment' => 'Roti masih sangat lembut, langsung dibikin roti bakar keju sama anak-anak.'],
-            ['buyer' => $users[13], 'seller' => $users[6], 'type' => 'donation', 'title' => 'Kue Kering Sisa Display Toko', 'weight' => 1000, 'qty' => 10, 'unit' => 'bungkus', 'price' => null, 'days_ago' => 12, 'rating' => 5, 'comment' => 'Terima kasih banyak atas donasinya, kuenya enak dan masih renyah.'],
-            ['buyer' => $users[0], 'seller' => $users[6], 'type' => 'sale', 'title' => 'Roti Manis Aneka Rasa (Cokelat & Keju)', 'weight' => 1200, 'qty' => 8, 'unit' => 'pcs', 'price' => 2000, 'days_ago' => 5, 'rating' => 4, 'comment' => 'Kualitas roti Makmur memang tidak diragukan, harga sangat bersahabat.'],
+            ['buyer' => $users[7], 'seller' => $users[6], 'type' => 'sale', 'title' => 'Roti Tawar Mendekati Expired', 'category' => 'roti_kue', 'condition' => 'layak_konsumsi', 'weight' => 1500, 'qty' => 5, 'unit' => 'bungkus', 'price' => 2000, 'days_ago' => 25, 'rating' => 5, 'comment' => 'Roti masih sangat lembut, langsung dibikin roti bakar keju sama anak-anak.'],
+            ['buyer' => $users[13], 'seller' => $users[6], 'type' => 'donation', 'title' => 'Kue Kering Sisa Display Toko', 'category' => 'roti_kue', 'condition' => 'layak_konsumsi', 'weight' => 1000, 'qty' => 10, 'unit' => 'bungkus', 'price' => null, 'days_ago' => 12, 'rating' => 5, 'comment' => 'Terima kasih banyak atas donasinya, kuenya enak dan masih renyah.'],
+            ['buyer' => $users[0], 'seller' => $users[6], 'type' => 'sale', 'title' => 'Roti Manis Aneka Rasa (Cokelat & Keju)', 'category' => 'roti_kue', 'condition' => 'layak_konsumsi', 'weight' => 1200, 'qty' => 8, 'unit' => 'pcs', 'price' => 2000, 'days_ago' => 5, 'rating' => 4, 'comment' => 'Kualitas roti Makmur memang tidak diragukan, harga sangat bersahabat.'],
 
             // Restoran Padang Bundo (bundo@replate.com)
-            ['buyer' => $users[8], 'seller' => $users[12], 'type' => 'sale', 'title' => 'Dendeng & Rendang Sisa', 'weight' => 1500, 'qty' => 6, 'unit' => 'porsi', 'price' => 6000, 'days_ago' => 19, 'rating' => 5, 'comment' => 'Rendangnya mantap luar biasa, rempah Minang asli terasa banget.'],
-            ['buyer' => $users[3], 'seller' => $users[12], 'type' => 'sale', 'title' => 'Gulai Cincang & Sambal Ijo', 'weight' => 1800, 'qty' => 5, 'unit' => 'porsi', 'price' => 5000, 'days_ago' => 8, 'rating' => 5, 'comment' => 'Porsi banyak, sambal ijonya juara. Sangat bermanfaat daripada terbuang percuma.'],
+            ['buyer' => $users[8], 'seller' => $users[12], 'type' => 'sale', 'title' => 'Dendeng & Rendang Sisa', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 1500, 'qty' => 6, 'unit' => 'porsi', 'price' => 6000, 'days_ago' => 19, 'rating' => 5, 'comment' => 'Rendangnya mantap luar biasa, rempah Minang asli terasa banget.'],
+            ['buyer' => $users[3], 'seller' => $users[12], 'type' => 'sale', 'title' => 'Gulai Cincang & Sambal Ijo', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 1800, 'qty' => 5, 'unit' => 'porsi', 'price' => 5000, 'days_ago' => 8, 'rating' => 5, 'comment' => 'Porsi banyak, sambal ijonya juara. Sangat bermanfaat daripada terbuang percuma.'],
 
             // Pengguna Komunitas Lainnya
-            ['buyer' => $users[10], 'seller' => $users[1], 'type' => 'barter', 'title' => 'Sayuran Layu (kangkung, bayam)', 'weight' => 2000, 'qty' => 2, 'unit' => 'kg', 'price' => null, 'days_ago' => 20, 'rating' => 4, 'comment' => 'Sayuran masih bisa dipilah dan dimasak tumis enak. Hemat belanja dapur.'],
-            ['buyer' => $users[11], 'seller' => $users[9], 'type' => 'donation', 'title' => 'Buah Pisang Overripe', 'weight' => 3000, 'qty' => 5, 'unit' => 'kg', 'price' => null, 'days_ago' => 16, 'rating' => 5, 'comment' => 'Dibuat bolu pisang kukus hasilnya lembut dan manis alami. Terima kasih!'],
-            ['buyer' => $users[3], 'seller' => $users[7], 'type' => 'sale', 'title' => 'Ampas Kelapa & Tahu', 'weight' => 4000, 'qty' => 4, 'unit' => 'kg', 'price' => 1500, 'days_ago' => 13, 'rating' => 4, 'comment' => 'Bagus sekali untuk tambahan pakan ayam kampung saya.'],
-            ['buyer' => $users[0], 'seller' => $users[10], 'type' => 'barter', 'title' => 'Jagung Rebus Berlebih', 'weight' => 5000, 'qty' => 20, 'unit' => 'pcs', 'price' => null, 'days_ago' => 9, 'rating' => 5, 'comment' => 'Jagungnya manis dan pulen. Barter dengan beras ketan berjalan lancar.'],
+            ['buyer' => $users[10], 'seller' => $users[1], 'type' => 'barter', 'title' => 'Sayuran Layu (kangkung, bayam)', 'category' => 'sayur', 'condition' => 'layak_olah', 'weight' => 2000, 'qty' => 2, 'unit' => 'kg', 'price' => null, 'days_ago' => 20, 'rating' => 4, 'comment' => 'Sayuran masih bisa dipilah dan dimasak tumis enak. Hemat belanja dapur.'],
+            ['buyer' => $users[11], 'seller' => $users[9], 'type' => 'donation', 'title' => 'Buah Pisang Overripe', 'category' => 'buah', 'condition' => 'layak_olah', 'weight' => 3000, 'qty' => 5, 'unit' => 'kg', 'price' => null, 'days_ago' => 16, 'rating' => 5, 'comment' => 'Dibuat bolu pisang kukus hasilnya lembut dan manis alami. Terima kasih!'],
+            ['buyer' => $users[3], 'seller' => $users[7], 'type' => 'sale', 'title' => 'Ampas Kelapa & Tahu', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 4000, 'qty' => 4, 'unit' => 'kg', 'price' => 1500, 'days_ago' => 13, 'rating' => 4, 'comment' => 'Bagus sekali untuk tambahan pakan ayam kampung saya.'],
+            ['buyer' => $users[0], 'seller' => $users[10], 'type' => 'barter', 'title' => 'Jagung Rebus Berlebih', 'category' => 'sayur', 'condition' => 'layak_konsumsi', 'weight' => 5000, 'qty' => 20, 'unit' => 'pcs', 'price' => null, 'days_ago' => 9, 'rating' => 5, 'comment' => 'Jagungnya manis dan pulen. Barter dengan beras ketan berjalan lancar.'],
 
             // Penyaluran ke Mitra (tanpa ulasan karena mitra ternak/kompos/maggot)
-            ['buyer' => $partner1, 'seller' => $users[4], 'type' => 'partner_transfer', 'title' => 'Sisa Nasi Warung (basi ringan)', 'weight' => 8000, 'qty' => 8, 'unit' => 'kg', 'price' => null, 'days_ago' => 17],
-            ['buyer' => $partner2, 'seller' => $users[0], 'type' => 'partner_transfer', 'title' => 'Kulit Buah Campur', 'weight' => 5000, 'qty' => 5, 'unit' => 'kg', 'price' => null, 'days_ago' => 15],
-            ['buyer' => $partner3, 'seller' => $users[8], 'type' => 'partner_transfer', 'title' => 'Sisa Sayuran Busuk Ringan', 'weight' => 6000, 'qty' => 6, 'unit' => 'kg', 'price' => null, 'days_ago' => 6],
+            ['buyer' => $partner1, 'seller' => $users[4], 'type' => 'partner_transfer', 'title' => 'Sisa Nasi Warung (basi ringan)', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 8000, 'qty' => 8, 'unit' => 'kg', 'price' => null, 'days_ago' => 17],
+            ['buyer' => $partner2, 'seller' => $users[0], 'type' => 'partner_transfer', 'title' => 'Kulit Buah Campur', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 5000, 'qty' => 5, 'unit' => 'kg', 'price' => null, 'days_ago' => 15],
+            ['buyer' => $partner3, 'seller' => $users[8], 'type' => 'partner_transfer', 'title' => 'Sisa Sayuran Busuk Ringan', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 6000, 'qty' => 6, 'unit' => 'kg', 'price' => null, 'days_ago' => 6],
         ];
 
         foreach ($completedData as $t) {
@@ -403,8 +426,8 @@ class DemoDataSeeder extends Seeder
                 'title' => $t['title'],
                 'description' => 'Produk ini telah berhasil tersalurkan melalui platform Replate.',
                 'photo' => 'dummy/placeholder.jpg',
-                'category' => 'mentah',
-                'condition' => $t['type'] === 'partner_transfer' ? 'layak_pakan_kompos' : 'layak_konsumsi',
+                'category' => $t['category'] ?? ($t['type'] === 'partner_transfer' ? 'sisa_organik' : 'sayur'),
+                'condition' => $t['condition'] ?? ($t['type'] === 'partner_transfer' ? 'layak_pakan_kompos' : 'layak_konsumsi'),
                 'weight_grams' => $t['weight'],
                 'quantity' => $t['qty'],
                 'unit' => $t['unit'],
@@ -470,7 +493,7 @@ class DemoDataSeeder extends Seeder
             'title' => 'Sisa Olahan Dapur & Nasi Pagi (15kg)',
             'description' => 'Sisa produksi dapur pagi hari, bersih dalam ember tertutup. Cocok untuk pakan ternak / maggot.',
             'photo' => 'dummy/placeholder.jpg',
-            'category' => 'mentah',
+            'category' => 'sisa_organik',
             'condition' => 'layak_pakan_kompos',
             'weight_grams' => 15000,
             'quantity' => 15,
@@ -501,7 +524,7 @@ class DemoDataSeeder extends Seeder
             'title' => 'Sisa Sayur & Kulit Buah Katering (20kg)',
             'description' => 'Sisa sayuran dan kulit buah kupasan katering. Cocok untuk bahan kompos.',
             'photo' => 'dummy/placeholder.jpg',
-            'category' => 'mentah',
+            'category' => 'sisa_organik',
             'condition' => 'layak_pakan_kompos',
             'weight_grams' => 20000,
             'quantity' => 20,
@@ -615,8 +638,8 @@ class DemoDataSeeder extends Seeder
             'title' => 'Pupuk Kascing Organik Granul (2kg)',
             'description' => 'Produk tersalurkan ke Warga Budiman dan menunggu ulasan dari pembeli.',
             'photo' => 'dummy/placeholder.jpg',
-            'category' => 'olahan',
-            'condition' => 'layak_konsumsi',
+            'category' => 'olahan_umkm',
+            'condition' => 'layak_pakan_kompos',
             'weight_grams' => 2000,
             'quantity' => 1,
             'unit' => 'karung',

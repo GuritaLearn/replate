@@ -1,8 +1,19 @@
 import AppLayout from '@/Layouts/AppLayout';
+import ProductImage from '@/Components/ui/ProductImage';
 import { Head, useForm, Link, usePage } from '@inertiajs/react';
 import { useState, useMemo } from 'react';
+import PriceRecommendationBox from '@/Components/Marketplace/PriceRecommendationBox';
+import ProductTimeoutAndExpirySection from '@/Components/Marketplace/ProductTimeoutAndExpirySection';
+import {
+    CATEGORY_OPTIONS,
+    CONDITION_OPTIONS,
+    UNIT_OPTIONS,
+    detectTagCompatibilityWarning,
+    getCategoryMeta,
+} from '@/Utils/productMeta';
 import {
     ArrowLeft,
+    ArrowRight,
     Upload,
     Image,
     Tag,
@@ -10,6 +21,7 @@ import {
     ShoppingBasket,
     ArrowLeftRight,
     Heart,
+    AlertTriangle,
     X,
     MapPin,
     Info,
@@ -23,27 +35,47 @@ const modeOptions = [
     { value: 'donate', label: 'Donasi', icon: Heart, color: 'border-blue-400 bg-blue-50 text-blue-700' },
 ];
 
-const conditionOptions = [
-    { value: 'layak_konsumsi', label: 'Layak Konsumsi / Siap Santap', desc: 'Makanan segar dan masih aman dikonsumsi langsung', color: 'border-green-400 bg-green-50' },
-    { value: 'layak_olah', label: 'Bahan Olahan / Perlu Diolah', desc: 'Bahan pangan yang perlu dimasak/diolah kembali sebelum dikonsumsi', color: 'border-amber-400 bg-amber-50' },
-    { value: 'layak_pakan_kompos', label: 'Pakan / Kompos', desc: 'Khusus untuk pakan ternak atau bahan kompos (tidak untuk manusia)', color: 'border-red-400 bg-red-50' },
-];
+const LEGACY_CATEGORY_MAP = {
+    mentah: 'bahan_pokok',
+    olahan: 'olahan_umkm',
+    hasil_bumi: 'sayur_buah',
+    roti_kemasan: 'roti_kue',
+    sayur_buah: 'sayur',
+};
 
-export default function Edit({ product }) {
+function formatDateTimeLocal(value) {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export default function Edit({
+    product,
+    categoryOptions: serverCategoryOptions = null,
+    conditionOptions: serverConditionOptions = null,
+    priceRecommendationConfig = null,
+    timeoutMinutesMap = null,
+}) {
     const { auth } = usePage().props;
+    const categoryList = serverCategoryOptions?.length ? serverCategoryOptions : CATEGORY_OPTIONS;
+    const conditionList = serverConditionOptions?.length ? serverConditionOptions : CONDITION_OPTIONS;
+    const initialCategory = LEGACY_CATEGORY_MAP[product.category] ?? product.category;
 
     const { data, setData, post, processing, errors } = useForm({
         _method: 'PUT',
         title: product.title,
         description: product.description,
         photo: null,
-        category: product.category,
+        category: initialCategory,
         condition: product.condition,
         weight_grams: product.weight_grams || '',
         quantity: product.quantity || 1,
         unit: product.unit || 'porsi',
         transaction_mode: product.transaction_mode,
         price: product.price || '',
+        expired_at: formatDateTimeLocal(product.expired_at),
         barter_description: product.barter_description || '',
         pickup_type: product.pickup_type || 'rumah',
         pickup_address: product.pickup_address || '',
@@ -51,34 +83,33 @@ export default function Edit({ product }) {
     });
 
     const [preview, setPreview] = useState(null);
+    const selectedCategoryMeta = getCategoryMeta(data.category, categoryList);
+    const minimumSellingWeight = (selectedCategoryMeta?.min_selling_weight_grams ?? 500).toLocaleString('id-ID');
+    const sellsProduct = ['sell', 'sell_and_barter'].includes(data.transaction_mode);
+    const forcesPakanKompos = Boolean(selectedCategoryMeta?.forces_pakan_kompos);
 
-    // Deteksi dini kata larangan yang tidak sesuai kondisi tag
-    const tagCompatibilityWarning = useMemo(() => {
-        const text = `${data.title} ${data.description}`.toLowerCase();
-        const nonFoodMatches = ['pupuk', 'kompos', 'kotoran', 'maggot', 'bangkai'].filter(kw =>
-            new RegExp(`\\b${kw}\\b`, 'i').test(text)
-        );
-        if (nonFoodMatches.length > 0 && ['layak_konsumsi', 'layak_olah'].includes(data.condition)) {
-            return {
-                keyword: nonFoodMatches[0],
-                message: `Produk terdeteksi mengandung "${nonFoodMatches[0]}" yang bukan untuk konsumsi manusia. Produk jenis ini wajib menggunakan tag "Pakan / Kompos".`,
-                targetCondition: 'layak_pakan_kompos'
-            };
+    const tagCompatibilityWarning = useMemo(
+        () => detectTagCompatibilityWarning({
+            title: data.title,
+            description: data.description,
+            category: data.category,
+            condition: data.condition,
+        }),
+        [data.title, data.description, data.category, data.condition]
+    );
+
+    function handleCategoryChange(nextCategory) {
+        const meta = getCategoryMeta(nextCategory, categoryList);
+        if (meta?.forces_pakan_kompos) {
+            setData((prev) => ({
+                ...prev,
+                category: nextCategory,
+                condition: 'layak_pakan_kompos',
+            }));
+            return;
         }
-
-        const wasteMatches = ['limbah', 'sampah', 'pakan ternak', 'pakan lele', 'pakan ayam'].filter(kw =>
-            new RegExp(`\\b${kw}\\b`, 'i').test(text)
-        );
-        if (wasteMatches.length > 0 && data.condition === 'layak_konsumsi') {
-            return {
-                keyword: wasteMatches[0],
-                message: `Produk dengan indikasi "${wasteMatches[0]}" tidak boleh menggunakan tag "Siap Konsumsi". Silakan gunakan tag "Pakan / Kompos".`,
-                targetCondition: 'layak_pakan_kompos'
-            };
-        }
-
-        return null;
-    }, [data.title, data.description, data.condition]);
+        setData('category', nextCategory);
+    }
 
     function handlePhoto(e) {
         const file = e.target.files[0];
@@ -117,27 +148,32 @@ export default function Edit({ product }) {
         <AppLayout>
             <Head title="Edit Produk" />
 
-            <div className="max-w-2xl mx-auto">
-                <Link href="/my-products" className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-4">
+            <div className="w-full max-w-3xl mx-auto">
+                <Link href="/my-products" className="inline-flex items-center gap-1.5 min-h-8 text-sm text-gray-500 hover:text-gray-700 mb-3">
                     <ArrowLeft size={16} />
                     Kembali ke produk saya
                 </Link>
 
-                <div className="mb-6">
+                <div className="mb-5">
                     <h1 className="text-2xl font-bold text-gray-900">Edit produk</h1>
                     <p className="text-sm text-gray-500 mt-0.5">Perbarui informasi produk Anda</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* Foto */}
-                    <div className="bg-white rounded-xl border border-gray-100 p-5">
+                    <div className="bg-white rounded-2xl border border-gray-100 p-5">
                         <label className="block text-sm font-medium text-gray-900 mb-3">
                             <span className="flex items-center gap-2"><Image size={16} className="text-gray-400" /> Ganti foto (opsional)</span>
                         </label>
                         {/* Current photo */}
-                        {!preview && product.photo && (
+                        {!preview && (
                             <div className="mb-3">
-                                <img src={`/storage/${product.photo}`} alt="Foto saat ini" className="w-full h-48 object-cover rounded-xl" />
+                                <ProductImage
+                                    src={product.photo}
+                                    alt="Foto produk saat ini"
+                                    containerClassName="w-full h-48 rounded-xl overflow-hidden bg-gray-100"
+                                    aspect=""
+                                />
                                 <p className="text-xs text-gray-400 mt-1">Foto saat ini</p>
                             </div>
                         )}
@@ -189,22 +225,45 @@ export default function Edit({ product }) {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-gray-500 mb-1.5">Kategori *</label>
+                            <label htmlFor="edit-category" className="block text-xs font-medium text-gray-600 mb-1.5">Kategori food waste *</label>
                             <select
+                                id="edit-category"
                                 value={data.category}
-                                onChange={e => setData('category', e.target.value)}
-                                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400"
+                                onChange={e => handleCategoryChange(e.target.value)}
+                                className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400 cursor-pointer"
                             >
-                                <option value="mentah">Mentah</option>
-                                <option value="olahan">Olahan (Siap Santap / Produk Olahan)</option>
-                                <option value="hasil_bumi">Hasil bumi</option>
+                                {categoryList.map((cat) => (
+                                    <option key={cat.value} value={cat.value}>
+                                        {cat.label}
+                                    </option>
+                                ))}
                             </select>
+                            {selectedCategoryMeta?.description && (
+                                <p className="text-xs text-gray-500 mt-1.5">{selectedCategoryMeta.description}</p>
+                            )}
+                            {errors.category && <p className="text-red-500 text-xs mt-1">{errors.category}</p>}
+
+                            {selectedCategoryMeta?.requires_verification && auth?.user?.role !== 'verified_seller' && auth?.user?.role !== 'admin' && (
+                                <div className="mt-2.5 p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                                    <p className="font-semibold flex items-center gap-1.5">
+                                        <AlertTriangle size={14} className="text-amber-600 flex-shrink-0" aria-hidden="true" />
+                                        Perhatian: Penjualan Produk Olahan UMKM Perlu Verifikasi
+                                    </p>
+                                    <Link
+                                        href="/seller/apply"
+                                        className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg text-xs transition"
+                                    >
+                                        Ajukan Verifikasi Penjual Olahan <ArrowRight size={12} aria-hidden="true" />
+                                    </Link>
+                                </div>
+                            )}
                         </div>
 
-                        <div className="grid grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Jumlah *</label>
+                                <label htmlFor="edit-quantity" className="block text-xs font-medium text-gray-600 mb-1.5">Jumlah *</label>
                                 <input
+                                    id="edit-quantity"
                                     type="number"
                                     value={data.quantity}
                                     onChange={e => setData('quantity', e.target.value)}
@@ -214,25 +273,22 @@ export default function Edit({ product }) {
                                 {errors.quantity && <p className="text-red-500 text-xs mt-1">{errors.quantity}</p>}
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Satuan Produk *</label>
+                                <label htmlFor="edit-unit" className="block text-xs font-medium text-gray-600 mb-1.5">Satuan Produk *</label>
                                 <select
+                                    id="edit-unit"
                                     value={data.unit}
                                     onChange={e => setData('unit', e.target.value)}
-                                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400"
+                                    className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400 cursor-pointer"
                                 >
-                                    <option value="porsi">Porsi</option>
-                                    <option value="bungkus">Bungkus</option>
-                                    <option value="kotak">Kotak / Box</option>
-                                    <option value="pcs">Pcs / Buah</option>
-                                    <option value="kg">Kilogram (kg)</option>
-                                    <option value="ikat">Ikat</option>
-                                    <option value="liter">Liter</option>
-                                    <option value="paket">Paket</option>
+                                    {UNIT_OPTIONS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                    ))}
                                 </select>
                             </div>
                             <div>
-                                <label className="block text-xs font-medium text-gray-500 mb-1.5">Berat (gram)</label>
+                                <label htmlFor="edit-weight" className="block text-xs font-medium text-gray-600 mb-1.5">Berat (gram)</label>
                                 <input
+                                    id="edit-weight"
                                     type="number"
                                     value={data.weight_grams}
                                     onChange={e => setData('weight_grams', e.target.value)}
@@ -240,41 +296,75 @@ export default function Edit({ product }) {
                                     min="0"
                                     placeholder={data.unit === 'kg' && data.quantity ? `${(parseInt(data.quantity) || 1) * 1000}` : 'Otomatis dihitung'}
                                 />
-                                <p className="text-[10px] text-gray-400 mt-1">
+                                {errors.weight_grams && <p className="text-red-500 text-xs mt-1">{errors.weight_grams}</p>}
+                                <p className="text-[11px] text-gray-500 mt-1">
                                     {data.unit === 'kg'
-                                        ? `Otomatis: ${data.quantity || 1} kg (${((parseInt(data.quantity) || 1) * 1000).toLocaleString()}g)`
+                                        ? `Otomatis: ${data.quantity || 1} kg (${((parseInt(data.quantity) || 1) * 1000).toLocaleString('id-ID')}g)`
                                         : 'Boleh dikosongkan (otomatis diestimasi)'}
+                                    {sellsProduct && ` Berat total minimal ${minimumSellingWeight} gram.`}
                                 </p>
                             </div>
                         </div>
                     </div>
 
                     {/* Kondisi */}
-                    <div className="bg-white rounded-xl border border-gray-100 p-5">
-                        <p className="text-sm font-medium text-gray-900 mb-3">Kondisi produk *</p>
+                    <fieldset className="bg-white rounded-2xl border border-gray-100 p-5">
+                        <p className="text-sm font-medium text-gray-900 mb-3">Kondisi kelayakan produk *</p>
+                        {forcesPakanKompos && (
+                            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3">
+                                Sisa organik otomatis menggunakan kondisi Pakan Hewan atau Kompos.
+                            </p>
+                        )}
                         <div className="space-y-2">
-                            {conditionOptions.map((opt) => (
-                                <label
-                                    key={opt.value}
-                                    className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition
-                                        ${data.condition === opt.value ? opt.color + ' border-opacity-100' : 'border-gray-100 hover:border-gray-200'}`}
-                                >
-                                    <input type="radio" name="condition" value={opt.value} checked={data.condition === opt.value} onChange={e => setData('condition', e.target.value)} className="hidden" />
-                                    <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${data.condition === opt.value ? 'border-green-500' : 'border-gray-300'}`}>
-                                        {data.condition === opt.value && <div className="w-2 h-2 rounded-full bg-green-500" />}
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-gray-900">{opt.label}</p>
-                                        <p className="text-xs text-gray-500">{opt.desc}</p>
-                                    </div>
-                                </label>
-                            ))}
+                            {conditionList.map((opt) => {
+                                const isDisabled = forcesPakanKompos && opt.value !== 'layak_pakan_kompos';
+                                const colorClass = CONDITION_OPTIONS.find((item) => item.value === opt.value)?.color ?? 'border-green-400 bg-green-50';
+                                const radioStyle = {
+                                    layak_konsumsi: {
+                                        border: 'border-green-500',
+                                        fill: 'bg-green-500',
+                                        focus: 'focus-within:ring-green-500',
+                                    },
+                                    layak_olah: {
+                                        border: 'border-amber-500',
+                                        fill: 'bg-amber-500',
+                                        focus: 'focus-within:ring-amber-500',
+                                    },
+                                    layak_pakan_kompos: {
+                                        border: 'border-red-500',
+                                        fill: 'bg-red-500',
+                                        focus: 'focus-within:ring-red-500',
+                                    },
+                                }[opt.value] ?? {
+                                    border: 'border-green-500',
+                                    fill: 'bg-green-500',
+                                    focus: 'focus-within:ring-green-500',
+                                };
+                                const descText = opt.description ?? opt.desc;
+                                return (
+                                    <label
+                                        key={opt.value}
+                                        className={`flex items-center gap-3 p-3 rounded-xl border-2 transition focus-within:ring-2 ${radioStyle.focus} focus-within:ring-offset-2
+                                            ${isDisabled ? 'opacity-50 cursor-not-allowed border-gray-100 bg-gray-50' : 'cursor-pointer'}
+                                            ${!isDisabled && data.condition === opt.value ? colorClass + ' border-opacity-100' : !isDisabled ? 'border-gray-100 hover:border-gray-200' : ''}`}
+                                    >
+                                        <input type="radio" name="condition" value={opt.value} checked={data.condition === opt.value} disabled={isDisabled} onChange={e => setData('condition', e.target.value)} className="sr-only" />
+                                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${data.condition === opt.value ? radioStyle.border : 'border-gray-300'}`}>
+                                            {data.condition === opt.value && <div className={`w-2 h-2 rounded-full ${radioStyle.fill}`} />}
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-medium text-gray-900">{opt.label}</p>
+                                            <p className="text-xs text-gray-600">{descText}</p>
+                                        </div>
+                                    </label>
+                                );
+                            })}
                         </div>
 
                         {/* Peringatan Realtime Larangan Kata Tag */}
                         {tagCompatibilityWarning && (
                             <div className="mt-3.5 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-900 flex items-start gap-2.5 animate-fadeIn">
-                                <AlertCircle size={18} className="text-red-600 mt-0.5 shrink-0" />
+                                <AlertCircle size={18} className="text-red-600 mt-0.5 shrink-0" aria-hidden="true" />
                                 <div className="space-y-1.5 flex-1">
                                     <p className="font-bold text-red-900">Peringatan Keselamatan Tag Produk:</p>
                                     <p className="text-red-800 leading-relaxed">{tagCompatibilityWarning.message}</p>
@@ -283,7 +373,7 @@ export default function Edit({ product }) {
                                         onClick={() => setData('condition', tagCompatibilityWarning.targetCondition)}
                                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-xs transition cursor-pointer shadow-2xs"
                                     >
-                                        Ubah Tag ke "Pakan / Kompos" Sekarang
+                                        Ubah Tag ke "Pakan Hewan atau Kompos"
                                     </button>
                                 </div>
                             </div>
@@ -292,19 +382,29 @@ export default function Edit({ product }) {
                         {errors.condition && (
                             <p className="text-red-600 text-xs font-semibold mt-2.5">{errors.condition}</p>
                         )}
-                    </div>
+
+                        <ProductTimeoutAndExpirySection
+                            idPrefix="edit"
+                            category={data.category}
+                            condition={data.condition}
+                            expiredAt={data.expired_at}
+                            onChangeExpiredAt={(val) => setData('expired_at', val)}
+                            error={errors.expired_at}
+                            timeoutMinutesMap={timeoutMinutesMap}
+                        />
+                    </fieldset>
 
                     {/* Mode Transaksi */}
                     <div className="bg-white rounded-xl border border-gray-100 p-5">
                         <p className="text-sm font-medium text-gray-900 mb-3">Mode transaksi *</p>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {modeOptions.map((opt) => {
                                 const Icon = opt.icon;
                                 const isSelected = data.transaction_mode === opt.value;
                                 return (
                                     <label
                                         key={opt.value}
-                                        className={`flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 cursor-pointer transition text-center
+                                        className={`flex flex-col items-center gap-1.5 p-4 rounded-xl border-2 cursor-pointer transition text-center focus-within:ring-2 focus-within:ring-green-500 focus-within:ring-offset-2
                                             ${isSelected ? opt.color + ' border-opacity-100' : 'border-gray-100 hover:border-gray-200'}`}
                                     >
                                         <input type="radio" name="transaction_mode" value={opt.value} checked={isSelected} onChange={e => setData('transaction_mode', e.target.value)} className="hidden" />
@@ -320,12 +420,13 @@ export default function Edit({ product }) {
                     {(data.transaction_mode === 'sell' || data.transaction_mode === 'sell_and_barter') && (
                         <div className="bg-white rounded-xl border border-gray-100 p-5 space-y-3">
                             <div>
-                                <label className="block text-sm font-medium text-gray-900 mb-1">
-                                    Harga per satuan * <span className="text-xs text-gray-400 font-normal">(Rp / {data.unit || 'satuan'})</span>
+                                <label htmlFor="edit-price" className="block text-sm font-medium text-gray-900 mb-1">
+                                    Harga per satuan * <span className="text-xs text-gray-500 font-normal">(Rp / {data.unit || 'satuan'})</span>
                                 </label>
                                 <div className="relative">
-                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400">Rp</span>
+                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-500">Rp</span>
                                     <input
+                                        id="edit-price"
                                         type="number"
                                         value={data.price}
                                         onChange={e => setData('price', e.target.value)}
@@ -337,16 +438,28 @@ export default function Edit({ product }) {
                                 {errors.price && <p className="text-red-500 text-xs mt-1.5">{errors.price}</p>}
                             </div>
 
-                            <div className="p-3 bg-amber-50/80 border border-amber-200/80 rounded-xl text-xs space-y-1.5">
-                                <p className="font-semibold text-amber-900 flex items-center gap-1.5">
-                                    <Info size={14} className="text-amber-700 shrink-0" />
+                            <PriceRecommendationBox
+                                category={data.category}
+                                condition={data.condition}
+                                quantity={data.quantity}
+                                unit={data.unit}
+                                weightGrams={data.weight_grams}
+                                price={data.price}
+                                config={priceRecommendationConfig}
+                                onApplyPrice={(suggested) => setData('price', suggested)}
+                                onSwitchToDonate={() => setData('transaction_mode', 'donate')}
+                            />
+
+                            <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs space-y-1.5">
+                                <p className="font-semibold text-gray-800 flex items-center gap-1.5">
+                                    <Info size={14} className="text-gray-600 shrink-0" aria-hidden="true" />
                                     <span>Ini adalah harga untuk 1 {data.unit || 'satuan'}, bukan total keseluruhan.</span>
                                 </p>
-                                <p className="text-amber-700 leading-relaxed">
+                                <p className="text-gray-600 leading-relaxed">
                                     Pembeli dapat menentukan jumlah yang ingin mereka beli (misal: 1 {data.unit || 'satuan'} atau seluruhnya).
                                 </p>
                                 {parseInt(data.price || 0) > 0 && (
-                                    <div className="pt-2 mt-1.5 border-t border-amber-200 flex items-center justify-between font-medium text-amber-950">
+                                    <div className="pt-2 mt-1.5 border-t border-gray-200 flex items-center justify-between font-medium text-gray-900">
                                         <span>Estimasi total ({data.quantity || 1} {data.unit}):</span>
                                         <span className="font-bold text-green-700 text-sm">
                                             Rp {(parseInt(data.price || 0) * (parseInt(data.quantity) || 1)).toLocaleString('id-ID')}
@@ -375,8 +488,8 @@ export default function Edit({ product }) {
                         </p>
                         <div>
                             <label className="block text-xs font-medium text-gray-500 mb-1.5">Tipe pengambilan *</label>
-                            <div className="grid grid-cols-2 gap-2">
-                                <label className={`flex items-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition ${data.pickup_type === 'rumah' ? 'border-green-400 bg-green-50' : 'border-gray-100 hover:border-gray-200'}`}>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <label className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition focus-within:ring-2 focus-within:ring-green-500 focus-within:ring-offset-2 ${data.pickup_type === 'rumah' ? 'border-green-400 bg-green-50' : 'border-gray-100 hover:border-gray-200'}`}>
                                     <input type="radio" name="pickup_type" value="rumah" checked={data.pickup_type === 'rumah'} onChange={e => setData('pickup_type', e.target.value)} className="hidden" />
                                     <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${data.pickup_type === 'rumah' ? 'border-green-500' : 'border-gray-300'}`}>
                                         {data.pickup_type === 'rumah' && <div className="w-2 h-2 rounded-full bg-green-500" />}
@@ -386,7 +499,7 @@ export default function Edit({ product }) {
                                         <p className="text-[10px] text-gray-500">Pembeli datang ke alamat Anda</p>
                                     </div>
                                 </label>
-                                <label className={`flex items-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition ${data.pickup_type === 'drop_point' ? 'border-green-400 bg-green-50' : 'border-gray-100 hover:border-gray-200'}`}>
+                                <label className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition focus-within:ring-2 focus-within:ring-green-500 focus-within:ring-offset-2 ${data.pickup_type === 'drop_point' ? 'border-green-400 bg-green-50' : 'border-gray-100 hover:border-gray-200'}`}>
                                     <input type="radio" name="pickup_type" value="drop_point" checked={data.pickup_type === 'drop_point'} onChange={e => setData('pickup_type', e.target.value)} className="hidden" />
                                     <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${data.pickup_type === 'drop_point' ? 'border-green-500' : 'border-gray-300'}`}>
                                         {data.pickup_type === 'drop_point' && <div className="w-2 h-2 rounded-full bg-green-500" />}

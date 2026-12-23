@@ -85,8 +85,8 @@ export const CONDITION_COLOR = {
 
 export const CONDITION_LABEL = {
     layak_konsumsi:      'Siap Konsumsi',
-    layak_olah:          'Perlu Diolah',
-    layak_pakan_kompos:  'Pakan / Kompos',
+    layak_olah:          'Perlu Dimasak',
+    layak_pakan_kompos:  'Pakan Hewan / Kompos',
 };
 
 export function ConditionBadge({ condition, size = 'xs', withDot = true }) {

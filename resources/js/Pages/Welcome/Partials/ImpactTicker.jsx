@@ -5,14 +5,14 @@ export default function ImpactTicker({ stats }) {
         {
             icon: Scale,
             value: `${stats.weightKg} kg`,
-            label: 'Pangan Diselamatkan',
-            sublabel: `Setara ${stats.meals} porsi makan layak santap`,
+            label: 'Pangan dari transaksi selesai',
+            sublabel: `Perkiraan setara ${stats.meals} porsi`,
         },
         {
             icon: Wind,
             value: `${stats.co2Kg} kg`,
-            label: 'Emisi Metana Dicegah',
-            sublabel: 'Reduksi gas rumah kaca berbahaya di TPA',
+            label: 'Estimasi CO₂e dihindari',
+            sublabel: 'Perhitungan memakai faktor internal Replate',
         },
         {
             icon: RefreshCw,
@@ -23,8 +23,8 @@ export default function ImpactTicker({ stats }) {
         {
             icon: Users,
             value: stats.totalUsers,
-            label: 'Warga & Mitra Terintegrasi',
-            sublabel: 'Rumah tangga, warung, petani, dan BUMDes',
+            label: 'Akun warga dan mitra',
+            sublabel: 'Jumlah akun yang terdaftar di Replate',
         },
     ];
 

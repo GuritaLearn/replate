@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BarterOfferStatus;
 use App\Enums\NotificationType;
+use App\Enums\PickupType;
 use App\Enums\ProductStatus;
 use App\Enums\ReportReason;
 use App\Enums\ReportStatus;
@@ -18,6 +19,7 @@ use App\Models\Product;
 use App\Models\Report;
 use App\Models\Transaction;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class TransactionService
@@ -256,6 +258,240 @@ class TransactionService
     }
 
     /**
+     * Tandai barang sudah dititipkan di Pos Drop Point dan tetapkan batas ambil pembeli
+     */
+    public function markDroppedOff(Transaction $transaction): Transaction
+    {
+        return DB::transaction(function () use ($transaction) {
+            $lockedTx = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+
+            if ($lockedTx->status !== TransactionStatus::CONFIRMED) {
+                throw new \RuntimeException('Transaksi harus berstatus dikonfirmasi sebelum dititipkan ke Drop Point.');
+            }
+
+            $product = Product::whereKey($lockedTx->product_id)->lockForUpdate()->firstOrFail();
+
+            if ($product->pickup_type !== PickupType::DROP_POINT && $product->pickup_type !== PickupType::DROP_POINT->value) {
+                throw new \RuntimeException('Produk ini tidak menggunakan metode pengambilan Drop Point.');
+            }
+
+            if ($lockedTx->dropped_off_at !== null) {
+                throw new \RuntimeException('Barang sudah ditandai berada di Pos Drop Point.');
+            }
+
+            $deadline = $this->calculateDropPointDeadline($product);
+
+            $lockedTx->update([
+                'dropped_off_at' => now(),
+                'pickup_deadline_at' => $deadline,
+            ]);
+
+            $location = $product->pickup_address ?: ('Pos Drop-Off BUMDes Desa ' . ($product->desa ?: 'setempat'));
+            $deadlineLabel = $deadline->timezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB';
+
+            Notification::create([
+                'user_id' => $lockedTx->buyer_id,
+                'title' => 'Barang Sudah di Pos Drop Point',
+                'message' => "\"{$product->title}\" sudah dititipkan di {$location}. Harap ambil sebelum {$deadlineLabel}.",
+                'type' => NotificationType::TRANSACTION,
+                'related_id' => $lockedTx->id,
+                'related_type' => Transaction::class,
+            ]);
+
+            return $lockedTx->fresh();
+        });
+    }
+
+    /**
+     * Tangani barang Drop Point yang tidak diambil pembeli hingga melewati batas waktu:
+     * - Jika produk masih layak (belum melewati timeout_at): batalkan transaksi agar stok kembali tersedia di marketplace
+     * - Jika produk sudah melewati timeout_at: batalkan transaksi dan alihkan ke mitra pengolah
+     */
+    public function handleUncollectedDropPoint(
+        Transaction $transaction,
+        string $reason = 'Tidak diambil pembeli di Pos Drop Point melewati batas waktu.'
+    ): string {
+        return DB::transaction(function () use ($transaction, $reason) {
+            $lockedTx = Transaction::whereKey($transaction->id)->lockForUpdate()->first();
+
+            if (! $lockedTx || $lockedTx->status !== TransactionStatus::CONFIRMED) {
+                return 'skipped';
+            }
+
+            $product = Product::whereKey($lockedTx->product_id)->lockForUpdate()->firstOrFail();
+            $uncollectedQty = max(1, (int) ($lockedTx->quantity ?? 1));
+
+            $lockedTx->update([
+                'status' => TransactionStatus::CANCELLED,
+                'notes' => ($lockedTx->notes ? $lockedTx->notes . ' | ' : '') . $reason,
+            ]);
+
+            Notification::create([
+                'user_id' => $lockedTx->buyer_id,
+                'title' => 'Batas Ambil Drop Point Habis',
+                'message' => "Pesanan \"{$product->title}\" dibatalkan karena tidak diambil di Pos Drop Point hingga batas waktu.",
+                'type' => NotificationType::TRANSACTION,
+                'related_id' => $lockedTx->id,
+                'related_type' => Transaction::class,
+            ]);
+
+            $alreadyRoutedStatus = in_array($product->status, [
+                ProductStatus::DIALIHKAN_KE_MITRA,
+                ProductStatus::TIMEOUT_STAGE_3,
+                ProductStatus::TRANSFERRED,
+            ], true);
+
+            $stillFresh = ! $alreadyRoutedStatus
+                && ($product->timeout_at === null || $product->timeout_at->gt(now()));
+
+            if ($stillFresh) {
+                if (in_array($product->status, [ProductStatus::SOLD, ProductStatus::BARTERED, ProductStatus::DONATED], true)) {
+                    $product->update(['status' => ProductStatus::ACTIVE]);
+                }
+
+                Notification::create([
+                    'user_id' => $lockedTx->seller_id,
+                    'title' => 'Barang Drop Point Kembali Tayang',
+                    'message' => "Pembeli tidak mengambil \"{$product->title}\" di Pos Drop Point tepat waktu. Transaksi dibatalkan dan stok kembali tersedia di marketplace.",
+                    'type' => NotificationType::TRANSACTION,
+                    'related_id' => $lockedTx->id,
+                    'related_type' => Transaction::class,
+                ]);
+
+                return 'relisted';
+            }
+
+            $dropAddress = $product->pickup_address ?: ('Pos Drop-Off BUMDes Desa ' . ($product->desa ?: 'Replate'));
+            $product->update([
+                'pickup_type' => PickupType::DROP_POINT,
+                'pickup_address' => $dropAddress,
+            ]);
+
+            $assigned = $this->assignProductToPartner(
+                product: $product,
+                quantity: $uncollectedQty,
+                txNotes: "Barang Drop Point tidak diambil pembeli | Lokasi: {$dropAddress}",
+                notifTitle: 'Barang Drop Point Dialihkan ({weightKg}kg)',
+                notifMessage: "\"{$product->title}\" ({$uncollectedQty} {$product->unit}) di Pos Drop Point tidak diambil pembeli dan melewati batas waktu. Silakan jemput di {$dropAddress}.",
+                allowOverCapacityFallback: false
+            );
+
+            $hasOtherOpenTransactions = Transaction::where('product_id', $product->id)
+                ->where('type', '!=', TransactionType::PARTNER_TRANSFER)
+                ->whereIn('status', [TransactionStatus::PENDING, TransactionStatus::CONFIRMED])
+                ->exists();
+
+            if ($assigned) {
+                if (! $hasOtherOpenTransactions) {
+                    $product->update(['status' => ProductStatus::DIALIHKAN_KE_MITRA]);
+                }
+
+                Notification::create([
+                    'user_id' => $lockedTx->seller_id,
+                    'title' => 'Barang Drop Point Dialihkan ke Mitra',
+                    'message' => "Pembeli tidak mengambil \"{$product->title}\" tepat waktu dan batas konsumsi telah habis. Barang dialihkan ke {$assigned->user->name}.",
+                    'type' => NotificationType::PARTNER_TRANSFER,
+                    'related_id' => $product->id,
+                    'related_type' => Product::class,
+                ]);
+
+                return 'transferred_to_partner';
+            }
+
+            if (! $hasOtherOpenTransactions && $product->status !== ProductStatus::TIMEOUT_STAGE_2) {
+                $product->update(['status' => ProductStatus::TIMEOUT_STAGE_2]);
+            }
+
+            Notification::create([
+                'user_id' => $lockedTx->seller_id,
+                'title' => 'Barang Drop Point Tidak Diambil Pembeli',
+                'message' => "Pembeli tidak mengambil \"{$product->title}\" tepat waktu. Saat ini belum ada mitra dengan kuota tersedia, produk dibuka sebagai donasi di Pos Drop Point.",
+                'type' => NotificationType::TRANSACTION,
+                'related_id' => $lockedTx->id,
+                'related_type' => Transaction::class,
+            ]);
+
+            return 'no_partner_capacity';
+        });
+    }
+
+    /**
+     * Hitung batas waktu pengambilan di Pos Drop Point (default 4 jam, mengikuti timeout_at jika lebih cepat, minimal 1 jam).
+     */
+    private function calculateDropPointDeadline(Product $product): Carbon
+    {
+        $defaultDeadline = now()->addHours(4);
+
+        if ($product->timeout_at && $product->timeout_at->lt($defaultDeadline)) {
+            $minimumWindow = now()->addHour();
+            return $product->timeout_at->gt($minimumWindow) ? $product->timeout_at->copy() : $minimumWindow;
+        }
+
+        return $defaultDeadline;
+    }
+
+    /**
+     * Alokasikan produk ke mitra pengolah aktif yang sesuai kondisi dan kuota harian.
+     */
+    public function assignProductToPartner(
+        Product $product,
+        int $quantity,
+        string $txNotes,
+        string $notifTitle,
+        string $notifMessage,
+        bool $allowOverCapacityFallback = false
+    ): ?PartnerProfile {
+        $partnerTypes = $product->eligiblePartnerTypes();
+
+        $allocatedGrams = $product->weightForQuantity(max(1, $quantity));
+        $weightKg = $allocatedGrams > 0 ? (int) round($allocatedGrams / 1000) : max(1, $quantity);
+
+        $partner = PartnerProfile::where('is_active', true)
+            ->whereIn('partner_type', $partnerTypes)
+            ->whereRaw('today_received_kg + ? <= daily_capacity_kg', [$weightKg])
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+
+        if (! $partner && $allowOverCapacityFallback) {
+            $partner = PartnerProfile::where('is_active', true)
+                ->whereIn('partner_type', $partnerTypes)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->first();
+        }
+
+        if (! $partner) {
+            return null;
+        }
+
+        $partner->increment('today_received_kg', $weightKg);
+
+        Transaction::create([
+            'product_id' => $product->id,
+            'buyer_id' => $partner->user_id,
+            'seller_id' => $product->user_id,
+            'type' => TransactionType::PARTNER_TRANSFER,
+            'status' => TransactionStatus::PENDING,
+            'partner_id' => $partner->user_id,
+            'quantity' => max(1, $quantity),
+            'weight_grams' => $allocatedGrams > 0 ? $allocatedGrams : null,
+            'notes' => $txNotes,
+        ]);
+
+        Notification::create([
+            'user_id' => $partner->user_id,
+            'title' => str_replace('{weightKg}', (string) $weightKg, $notifTitle),
+            'message' => $notifMessage,
+            'type' => NotificationType::PARTNER_TRANSFER,
+            'related_id' => $product->id,
+            'related_type' => Product::class,
+        ]);
+
+        return $partner->loadMissing('user');
+    }
+
+    /**
      * Proses dispute produk basi/rusak dan alihkan ke Pos Drop-Off / Mitra BUMDes
      */
     public function processDispute(Transaction $transaction, User $reporter): string
@@ -282,49 +518,16 @@ class TransactionService
                 'pickup_notes' => "Tiket: {$ticketCode}. Wajib kemasan tertutup rapat. Serahkan ke Petugas Pos BUMDes.",
             ]);
 
-            $conditionVal = $product->condition instanceof \BackedEnum ? $product->condition->value : (string) $product->condition;
-            $partnerType = match ($conditionVal) {
-                'layak_konsumsi' => ['umkm', 'kompos'],
-                'layak_olah' => ['umkm', 'kompos'],
-                'layak_pakan_kompos' => ['peternak', 'kompos', 'maggot'],
-                default => ['kompos'],
-            };
+            $weightKg = ($product->weight_grams > 0) ? (int) round($product->weight_grams / 1000) : max(1, (int) ($product->quantity ?? 1));
 
-            $weightKg = ($product->weight_grams > 0) ? round($product->weight_grams / 1000) : $product->quantity;
-
-            $partner = PartnerProfile::where('is_active', true)
-                ->whereIn('partner_type', $partnerType)
-                ->whereRaw('today_received_kg + ? <= daily_capacity_kg', [$weightKg])
-                ->first();
-
-            if (!$partner) {
-                $partner = PartnerProfile::where('is_active', true)
-                    ->whereIn('partner_type', $partnerType)
-                    ->first();
-            }
-
-            if ($partner) {
-                $partner->increment('today_received_kg', $weightKg);
-
-                Transaction::create([
-                    'product_id' => $product->id,
-                    'buyer_id' => $partner->user_id,
-                    'seller_id' => $product->user_id,
-                    'type' => TransactionType::PARTNER_TRANSFER,
-                    'status' => TransactionStatus::PENDING,
-                    'partner_id' => $partner->user_id,
-                    'notes' => "Tiket: {$ticketCode} | Pengambilan di {$dropAddress} (Bulk Pickup)",
-                ]);
-
-                Notification::create([
-                    'user_id' => $partner->user_id,
-                    'title' => "Produk Dispute Masuk ke Pos Drop-Off ({$weightKg}kg)",
-                    'message' => "\"{$product->title}\" ({$weightKg}kg) dialihkan ke Pos Drop-Off BUMDes (Tiket: {$ticketCode}). Silakan ambil di Pos Drop-Off saat jadwal pengangkutan.",
-                    'type' => NotificationType::PARTNER_TRANSFER,
-                    'related_id' => $product->id,
-                    'related_type' => Product::class,
-                ]);
-            }
+            $this->assignProductToPartner(
+                product: $product,
+                quantity: max(1, (int) ($transaction->quantity ?? $product->quantity ?? 1)),
+                txNotes: "Tiket: {$ticketCode} | Pengambilan di {$dropAddress} (Bulk Pickup)",
+                notifTitle: 'Produk Dispute Masuk ke Pos Drop-Off ({weightKg}kg)',
+                notifMessage: "\"{$product->title}\" ({$weightKg}kg) dialihkan ke Pos Drop-Off BUMDes (Tiket: {$ticketCode}). Silakan ambil di Pos Drop-Off saat jadwal pengangkutan.",
+                allowOverCapacityFallback: true
+            );
 
             Report::create([
                 'reporter_id' => $reporter->id,

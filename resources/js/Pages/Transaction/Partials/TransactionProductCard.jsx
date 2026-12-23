@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { Package, Scale } from 'lucide-react';
+import { Scale } from 'lucide-react';
+import ProductImage from '@/Components/ui/ProductImage';
+import { getCategoryLabel, getConditionLabel } from '@/Utils/productMeta';
 
 export default function TransactionProductCard({ product, transaction }) {
     return (
@@ -7,24 +9,19 @@ export default function TransactionProductCard({ product, transaction }) {
             <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-widest mb-3">Produk</p>
             <Link href={`/products/${product.id}`} className="flex items-center gap-4 group">
                 <div className="w-16 h-16 rounded-xl bg-gray-100 overflow-hidden flex-shrink-0">
-                    {product.photo ? (
-                        <img
-                            src={`/storage/${product.photo}`}
-                            alt={product.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition"
-                        />
-                    ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-300">
-                            <Package size={24} />
-                        </div>
-                    )}
+                    <ProductImage
+                        src={product?.photo}
+                        alt={product?.title || 'Foto Produk'}
+                        aspect="aspect-square"
+                        className="w-full h-full object-cover group-hover:scale-105 transition"
+                    />
                 </div>
                 <div className="flex-1 min-w-0">
                     <p className="text-base font-semibold text-gray-900 truncate group-hover:text-green-600 transition">
                         {product.title}
                     </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
-                        {product.category} · {product.condition}
+                    <p className="text-xs text-gray-500 mt-0.5">
+                        {getCategoryLabel(product.category)} · {getConditionLabel(product.condition)}
                     </p>
                     <div className="flex items-center gap-2 mt-1.5">
                         <span className="inline-flex items-center gap-1 text-xs font-bold text-gray-900">

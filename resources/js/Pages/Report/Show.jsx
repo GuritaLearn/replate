@@ -599,7 +599,7 @@ export default function Show({ report, isReportedUser, isReporter, isAdmin }) {
                         {/* Bukti Sanggahan Lampiran */}
                         {appealList.length > 0 && (
                             <div className="space-y-2 pt-1">
-                                <span className="font-bold text-gray-800 block text-xs sm:text-sm flex items-center gap-2">
+                                <span className="font-bold text-gray-800 text-xs sm:text-sm flex items-center gap-2">
                                     <Camera size={15} className="text-gray-600" />
                                     Bukti Lampiran Banding ({appealList.length} berkas):
                                 </span>

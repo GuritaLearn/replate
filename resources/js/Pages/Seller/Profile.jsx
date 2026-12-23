@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import NavbarLayout from '@/Layouts/NavbarLayout';
 import Modal from '@/Components/Modal';
+import ProductImage from '@/Components/ui/ProductImage';
 import { formatTimeLeftShort } from '@/Utils/time';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
@@ -445,21 +446,12 @@ export default function Profile({
                                         className="bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-emerald-500 transition duration-200 flex flex-col justify-between group"
                                     >
                                         <div className="aspect-[4/3] bg-gray-100 relative overflow-hidden">
-                                            {product.photo ? (
-                                                <img
-                                                    src={`/storage/${product.photo}`}
-                                                    alt={product.title || ''}
-                                                    onError={(e) => {
-                                                        e.currentTarget.onerror = null;
-                                                        e.currentTarget.src = '/image/image default.jpg';
-                                                    }}
-                                                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                                                />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-gray-400 bg-gray-100">
-                                                    <Package size={28} />
-                                                </div>
-                                            )}
+                                            <ProductImage
+                                                src={product.photo}
+                                                alt={product.title || 'Foto Produk'}
+                                                aspect="aspect-[4/3]"
+                                                className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                            />
 
                                             {/* Transaction Mode Badge */}
                                             <div className="absolute top-2 left-2">

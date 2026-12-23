@@ -10,13 +10,21 @@ export function ProductImage({
     containerClassName = 'w-full h-full relative overflow-hidden bg-gray-100',
     aspect = 'aspect-square',
 }) {
-    const [imgError, setImgError] = useState(false);
+    const [failedSrc, setFailedSrc] = useState(null);
+
+    const normalizedSrc = typeof src === 'string' ? src.trim() : '';
 
     // Validasi apakah src adalah dummy / placeholder / kosong
-    const isInvalid = !src || src.includes('placeholder') || src.includes('dummy') || src === 'null';
+    const isInvalid =
+        !normalizedSrc ||
+        normalizedSrc.includes('placeholder') ||
+        normalizedSrc.includes('dummy') ||
+        normalizedSrc === 'null';
 
-    const imageSrc = (!isInvalid && !imgError)
-        ? (src.startsWith('http') || src.startsWith('/image/') ? src : `/storage/${src}`)
+    const hasError = failedSrc !== null && failedSrc === normalizedSrc;
+
+    const imageSrc = (!isInvalid && !hasError)
+        ? (normalizedSrc.startsWith('http') || normalizedSrc.startsWith('/') ? normalizedSrc : `/storage/${normalizedSrc}`)
         : DEFAULT_IMAGE;
 
     return (
@@ -24,7 +32,11 @@ export function ProductImage({
             <img
                 src={imageSrc}
                 alt={alt}
-                onError={() => setImgError(true)}
+                onError={() => {
+                    if (imageSrc !== DEFAULT_IMAGE) {
+                        setFailedSrc(normalizedSrc);
+                    }
+                }}
                 className={`${className}`}
                 loading="lazy"
             />

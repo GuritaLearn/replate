@@ -43,11 +43,12 @@ const typeConfig = {
     partner_transfer: { label: 'Alih ke partner', icon: Handshake,      color: 'text-amber-700  bg-amber-50'  },
 };
 
-export default function Show({ transaction, isBuyer, isSeller, hasReviewed }) {
+export default function Show({ transaction, isBuyer, isSeller, isAdmin = false, hasReviewed }) {
     const [showDisputeModal, setShowDisputeModal] = useState(false);
     const [showReviewModal, setShowReviewModal] = useState(false);
     const [showProofModal, setShowProofModal] = useState(false);
     const [showCompleteModal, setShowCompleteModal] = useState(false);
+    const [dropPointBusy, setDropPointBusy] = useState(false);
     const [confirmModal, setConfirmModal] = useState({
         show: false,
         title: '',
@@ -64,6 +65,23 @@ export default function Show({ transaction, isBuyer, isSeller, hasReviewed }) {
     const product = transaction.product;
 
     const isTerminalStatus = ['completed', 'cancelled', 'dispute_spoiled'].includes(transaction.status);
+    const isDropPoint = product?.pickup_type === 'drop_point';
+    const hasDroppedOff = Boolean(transaction.dropped_off_at);
+    const pickupDeadline = transaction.pickup_deadline_at ? new Date(transaction.pickup_deadline_at) : null;
+    const isDropPointExpired = Boolean(pickupDeadline && pickupDeadline.getTime() <= Date.now());
+    const productTimeout = product?.timeout_at ? new Date(product.timeout_at) : null;
+    const isProductExpired = Boolean(productTimeout && productTimeout.getTime() <= Date.now());
+
+    const formatDateTime = (value) => {
+        if (!value) return '-';
+        return new Date(value).toLocaleString('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        }) + ' WIB';
+    };
 
     return (
         <AppLayout>
@@ -143,6 +161,149 @@ export default function Show({ transaction, isBuyer, isSeller, hasReviewed }) {
 
                     <StatusTracker currentStatus={transaction.status} />
                 </div>
+
+                {/* Drop Point Tracking Card */}
+                {transaction.status === 'confirmed' && isDropPoint && (
+                    <div
+                        className={`rounded-2xl border p-5 mb-4 space-y-3 ${
+                            isDropPointExpired
+                                ? 'bg-amber-50 border-amber-300'
+                                : hasDroppedOff
+                                ? 'bg-blue-50 border-blue-200'
+                                : 'bg-white border-gray-200'
+                        }`}
+                    >
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                                <MapPin
+                                    size={18}
+                                    aria-hidden="true"
+                                    className={isDropPointExpired ? 'text-amber-800' : hasDroppedOff ? 'text-blue-800' : 'text-emerald-700'}
+                                />
+                                <div>
+                                    <h3 className="text-sm font-bold text-gray-900">
+                                        {isDropPointExpired
+                                            ? 'Batas Ambil Drop Point Terlewati'
+                                            : hasDroppedOff
+                                            ? 'Barang Sudah di Pos Drop Point'
+                                            : 'Menunggu Penitipan ke Pos Drop Point'}
+                                    </h3>
+                                    <p className="text-xs text-gray-700 mt-0.5">
+                                        Lokasi: {product?.pickup_address || `Pos Drop-Off BUMDes Desa ${product?.desa || 'setempat'}`}
+                                    </p>
+                                </div>
+                            </div>
+                            <span
+                                className={`inline-flex items-center self-start sm:self-auto px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                                    isDropPointExpired
+                                        ? 'bg-amber-100 text-amber-900 border-amber-300'
+                                        : hasDroppedOff
+                                        ? 'bg-blue-100 text-blue-900 border-blue-300'
+                                        : 'bg-gray-100 text-gray-800 border-gray-300'
+                                }`}
+                            >
+                                {isDropPointExpired ? 'Lewat Batas Ambil' : hasDroppedOff ? 'Siap Diambil' : 'Belum Dititipkan'}
+                            </span>
+                        </div>
+
+                        {hasDroppedOff ? (
+                            <div className="bg-white rounded-xl border border-gray-200 p-3.5 text-xs text-gray-800 space-y-1.5">
+                                <div className="flex flex-wrap justify-between gap-2">
+                                    <span className="text-gray-600">Waktu dititipkan:</span>
+                                    <span className="font-semibold text-gray-900">{formatDateTime(transaction.dropped_off_at)}</span>
+                                </div>
+                                <div className="flex flex-wrap justify-between gap-2">
+                                    <span className="text-gray-600">Batas ambil pembeli:</span>
+                                    <span className={`font-bold ${isDropPointExpired ? 'text-amber-900' : 'text-blue-900'}`}>
+                                        {formatDateTime(transaction.pickup_deadline_at)}
+                                    </span>
+                                </div>
+                                {isBuyer && !isDropPointExpired && (
+                                    <p className="pt-1.5 border-t border-gray-100 text-blue-900 font-medium">
+                                        Segera ambil produk di lokasi sebelum batas waktu berakhir, lalu unggah foto bukti penerimaan.
+                                    </p>
+                                )}
+                                {isDropPointExpired && (
+                                    <p className="pt-1.5 border-t border-gray-100 text-amber-950 font-medium">
+                                        {isProductExpired
+                                            ? 'Pembeli belum mengambil hingga batas waktu dan masa konsumsi produk telah habis. Barang dapat dialihkan ke mitra pengolah agar tidak terbuang.'
+                                            : 'Pembeli belum mengambil hingga batas waktu. Transaksi dapat dibatalkan agar stok kembali tersedia di marketplace untuk warga lain.'}
+                                    </p>
+                                )}
+                            </div>
+                        ) : (
+                            <p className="text-xs text-gray-700 leading-relaxed">
+                                {isSeller
+                                    ? 'Setelah barang Anda taruh di Pos Drop Point BUMDes, klik tombol di bawah agar pembeli menerima notifikasi dan batas waktu pengambilan mulai berjalan.'
+                                    : 'Penjual akan mengantar produk ke Pos Drop Point BUMDes dan memberi kabar setelah barang siap diambil.'}
+                            </p>
+                        )}
+
+                        {isSeller && !hasDroppedOff && (
+                            <button
+                                type="button"
+                                disabled={dropPointBusy}
+                                onClick={() => {
+                                    setConfirmModal({
+                                        show: true,
+                                        title: 'Konfirmasi Penitipan Drop Point',
+                                        message: 'Pastikan barang sudah benar-benar berada di Pos Drop Point BUMDes. Pembeli akan diberi notifikasi dengan batas waktu pengambilan.',
+                                        confirmText: 'Sudah Ditaruh di Pos',
+                                        variant: 'primary',
+                                        onConfirm: () => {
+                                            setDropPointBusy(true);
+                                            router.patch(`/transactions/${transaction.id}/mark-dropped-off`, {}, {
+                                                onFinish: () => setDropPointBusy(false),
+                                            });
+                                        },
+                                    });
+                                }}
+                                className="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold rounded-xl transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+                            >
+                                <MapPin size={16} aria-hidden="true" />
+                                {dropPointBusy ? 'Memproses...' : 'Tandai Sudah Ditaruh di Drop Point'}
+                            </button>
+                        )}
+
+                        {(isSeller || isAdmin) && hasDroppedOff && (isDropPointExpired || isAdmin) && (
+                            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                                <button
+                                    type="button"
+                                    disabled={dropPointBusy}
+                                    onClick={() => {
+                                        setConfirmModal({
+                                            show: true,
+                                            title: 'Proses Barang Tidak Diambil',
+                                            message: isProductExpired
+                                                ? 'Transaksi ini akan dibatalkan dan barang di Pos Drop Point dialihkan ke mitra pengolah sesuai ketersediaan kuota.'
+                                                : 'Transaksi ini akan dibatalkan dan stok dikembalikan ke marketplace agar bisa diambil warga lain.',
+                                            confirmText: 'Ya, Proses Sekarang',
+                                            variant: 'danger',
+                                            onConfirm: () => {
+                                                setDropPointBusy(true);
+                                                router.patch(`/transactions/${transaction.id}/drop-point-expired`, {}, {
+                                                    onFinish: () => setDropPointBusy(false),
+                                                });
+                                            },
+                                        });
+                                    }}
+                                    className="flex-1 min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-4 bg-amber-700 hover:bg-amber-800 text-white text-sm font-semibold rounded-xl transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2"
+                                >
+                                    <Clock size={16} aria-hidden="true" />
+                                    {dropPointBusy ? 'Memproses...' : 'Proses Barang Tidak Diambil'}
+                                </button>
+                                {isSeller && transaction.buyer?.id && (
+                                    <Link
+                                        href={`/user/${transaction.buyer.id}`}
+                                        className="min-h-[44px] inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 text-sm font-semibold rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-700 focus-visible:ring-offset-2"
+                                    >
+                                        Profil Pembeli
+                                    </Link>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 {/* Drop-Off Ticket Card for Dispute */}
                 {transaction.status === 'dispute_spoiled' && (

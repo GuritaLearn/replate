@@ -11,11 +11,11 @@ export default function CtaSection() {
                     </span>
 
                     <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black mb-6 tracking-tight leading-tight text-white">
-                        Mari Jadi Bagian dari Gerakan Desa Nol Sampah Makanan
+                        Gunakan Replate untuk pangan berlebih di desamu
                     </h2>
 
                     <p className="text-emerald-100 max-w-2xl mx-auto text-base sm:text-lg mb-10 leading-relaxed">
-                        Kumpulkan RePoin dari setiap aksi penyelamatan makanan, tukarkan dengan sembako di BUMDes, dan jadilah Pahlawan Pangan di lingkungan desamu.
+                        Pasang pangan berlebih, cari produk di marketplace, atau lihat ringkasan dampak transaksi yang selesai.
                     </p>
 
                     <div className="flex flex-col sm:flex-row gap-4 justify-center">

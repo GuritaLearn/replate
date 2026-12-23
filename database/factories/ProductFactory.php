@@ -19,7 +19,7 @@ class ProductFactory extends Factory
             'title' => $this->faker->sentence(3),
             'description' => $this->faker->paragraph(),
             'photo' => 'products/sample.jpg',
-            'category' => ProductCategory::MENTAH->value,
+            'category' => ProductCategory::SAYUR_BUAH->value,
             'condition' => ProductCondition::LAYAK_KONSUMSI->value,
             'weight_grams' => 1000,
             'quantity' => 1,

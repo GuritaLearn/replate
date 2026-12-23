@@ -3,6 +3,16 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Send, Package } from 'lucide-react';
 
+const CLOSED_PRODUCT_STATUSES = new Set([
+    'sold',
+    'bartered',
+    'donated',
+    'timeout_stage_3',
+    'transferred',
+    'dialihkan_ke_mitra',
+    'cancelled',
+]);
+
 function timeFormat(dateString) {
     const d = new Date(dateString);
     return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -27,6 +37,10 @@ export default function Show({ partner, product, messages: initialMessages }) {
     const [messages, setMessages] = useState(initialMessages);
     const [body, setBody] = useState('');
     const [sending, setSending] = useState(false);
+    const [chatClosed, setChatClosed] = useState(
+        Boolean(product && CLOSED_PRODUCT_STATUSES.has(product.status))
+    );
+    const [sendError, setSendError] = useState(null);
     const [partnerTyping, setPartnerTyping] = useState(false);
     const typingTimerRef = useRef(null);
     const myTypingRef = useRef(false);
@@ -86,6 +100,7 @@ export default function Show({ partner, product, messages: initialMessages }) {
     // Broadcast typing indicator ke partner via whisper (tidak melalui server)
     function handleBodyChange(e) {
         setBody(e.target.value);
+        setSendError(null);
         if (!myTypingRef.current && channelRef.current) {
             myTypingRef.current = true;
             channelRef.current.whisper('typing', { user_id: auth.user.id });
@@ -134,10 +149,16 @@ export default function Show({ partner, product, messages: initialMessages }) {
                     m.id === optimisticMsg.id ? { ...realMsg, sender: optimisticMsg.sender } : m
                 )
             );
-        } catch {
+        } catch (error) {
             // Hapus optimistic message jika gagal
             setMessages((prev) => prev.filter((m) => m.id !== optimisticMsg.id));
-            setBody(trimmedBody);
+            if (error.response?.status === 409 && error.response?.data?.code === 'product_chat_closed') {
+                setChatClosed(true);
+                setBody('');
+            } else {
+                setBody(trimmedBody);
+                setSendError(error.response?.data?.message || 'Pesan tidak terkirim. Periksa koneksi lalu coba lagi.');
+            }
         } finally {
             setSending(false);
         }
@@ -233,23 +254,34 @@ export default function Show({ partner, product, messages: initialMessages }) {
                 </div>
 
                 {/* Input */}
-                <form onSubmit={handleSubmit} className="bg-white rounded-b-xl border border-gray-100 p-3 flex gap-2 flex-shrink-0">
-                    <input
-                        type="text"
-                        value={body}
-                        onChange={handleBodyChange}
-                        placeholder="Ketik pesan..."
-                        className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400"
-                        autoFocus
-                    />
-                    <button
-                        type="submit"
-                        disabled={sending || !body.trim()}
-                        className="px-4 py-2.5 bg-green-600 text-white rounded-xl hover:bg-green-700 transition disabled:opacity-50"
-                    >
-                        <Send size={18} />
-                    </button>
-                </form>
+                {chatClosed ? (
+                    <div role="status" className="bg-white rounded-b-xl border border-gray-100 p-4 text-sm text-gray-600">
+                        Produk ini sudah tidak tersedia untuk transaksi. Chat produk ini ditutup.
+                    </div>
+                ) : (
+                    <form onSubmit={handleSubmit} className="bg-white rounded-b-xl border border-gray-100 p-3 flex flex-col gap-2 flex-shrink-0">
+                        {sendError && <p role="alert" className="text-sm text-red-700">{sendError}</p>}
+                        <div className="flex gap-2">
+                            <input
+                                type="text"
+                                value={body}
+                                onChange={handleBodyChange}
+                                placeholder="Ketik pesan..."
+                                aria-label="Ketik pesan"
+                                className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-green-400 focus:ring-1 focus:ring-green-400"
+                                autoFocus
+                            />
+                            <button
+                                type="submit"
+                                disabled={sending || !body.trim()}
+                                aria-label="Kirim pesan"
+                                className="px-4 py-2.5 bg-green-600 text-white rounded-xl hover:bg-green-700 transition disabled:opacity-50"
+                            >
+                                <Send size={18} aria-hidden="true" />
+                            </button>
+                        </div>
+                    </form>
+                )}
             </div>
         </AppLayout>
     );

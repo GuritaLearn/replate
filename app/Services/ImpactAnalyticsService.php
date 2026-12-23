@@ -56,11 +56,15 @@ class ImpactAnalyticsService
             ->get();
 
         $categoryBuckets = [
-            'siap_santap' => ['name' => 'Makanan Siap Santap & Katering', 'weight_grams' => 0, 'tx_count' => 0],
-            'sayur_buah' => ['name' => 'Sayur, Buah & Hasil Kebun Segar', 'weight_grams' => 0, 'tx_count' => 0],
-            'bahan_pokok' => ['name' => 'Bahan Pangan Pokok & Mentah', 'weight_grams' => 0, 'tx_count' => 0],
-            'produk_olahan' => ['name' => 'Produk Olahan & Olah Ulang', 'weight_grams' => 0, 'tx_count' => 0],
-            'pakan_kompos' => ['name' => 'Pakan Ternak & Kompos Organik', 'weight_grams' => 0, 'tx_count' => 0],
+            'siap_santap' => ['name' => 'Makanan Siap Santap', 'weight_grams' => 0, 'tx_count' => 0],
+            'roti_kue' => ['name' => 'Roti & Kue', 'weight_grams' => 0, 'tx_count' => 0],
+            'makanan_kemasan' => ['name' => 'Makanan Kemasan', 'weight_grams' => 0, 'tx_count' => 0],
+            'sayur' => ['name' => 'Sayur', 'weight_grams' => 0, 'tx_count' => 0],
+            'buah' => ['name' => 'Buah', 'weight_grams' => 0, 'tx_count' => 0],
+            'daging_ikan_telur' => ['name' => 'Daging, Ikan & Telur', 'weight_grams' => 0, 'tx_count' => 0],
+            'bahan_pokok' => ['name' => 'Bahan Pokok & Bahan Mentah Lainnya', 'weight_grams' => 0, 'tx_count' => 0],
+            'produk_olahan' => ['name' => 'Produk Olahan UMKM', 'weight_grams' => 0, 'tx_count' => 0],
+            'pakan_kompos' => ['name' => 'Sisa Organik untuk Pakan atau Kompos', 'weight_grams' => 0, 'tx_count' => 0],
         ];
 
         foreach ($completedTransactions as $tx) {
@@ -68,14 +72,22 @@ class ImpactAnalyticsService
             $cond = $tx->condition instanceof \BackedEnum ? $tx->condition->value : $tx->condition;
             $weight = (int) ($tx->weight_grams ?? 0);
 
-            if ($cond === 'layak_pakan_kompos') {
+            if ($cond === 'layak_pakan_kompos' || $cat === 'sisa_organik') {
                 $bucketKey = 'pakan_kompos';
-            } elseif ($cat === 'olahan' && $cond === 'layak_konsumsi') {
+            } elseif ($cat === 'siap_santap' || ($cat === 'olahan' && $cond === 'layak_konsumsi')) {
                 $bucketKey = 'siap_santap';
-            } elseif ($cat === 'olahan') {
+            } elseif (in_array($cat, ['roti_kue', 'roti_kemasan'], true)) {
+                $bucketKey = 'roti_kue';
+            } elseif ($cat === 'makanan_kemasan') {
+                $bucketKey = 'makanan_kemasan';
+            } elseif ($cat === 'olahan_umkm' || $cat === 'olahan') {
                 $bucketKey = 'produk_olahan';
-            } elseif ($cat === 'hasil_bumi') {
-                $bucketKey = 'sayur_buah';
+            } elseif (in_array($cat, ['sayur', 'sayur_buah', 'hasil_bumi'], true)) {
+                $bucketKey = 'sayur';
+            } elseif ($cat === 'buah') {
+                $bucketKey = 'buah';
+            } elseif ($cat === 'daging_ikan_telur') {
+                $bucketKey = 'daging_ikan_telur';
             } else {
                 $bucketKey = 'bahan_pokok';
             }

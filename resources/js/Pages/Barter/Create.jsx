@@ -1,6 +1,7 @@
 import AppLayout from '@/Layouts/AppLayout';
+import ProductImage from '@/Components/ui/ProductImage';
 import { Head, useForm, Link } from '@inertiajs/react';
-import { ArrowLeft, ArrowLeftRight, Plus, Minus, Scale, Package, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, Plus, Minus, Scale, Image as ImageIcon } from 'lucide-react';
 
 export default function Create({ product }) {
     const maxQty = Math.max(1, product.quantity || 1);
@@ -28,21 +29,12 @@ export default function Create({ product }) {
                 <div className="bg-purple-50 border border-purple-200 rounded-2xl p-5 mb-6 shadow-sm">
                     <p className="text-xs font-bold text-purple-700 uppercase tracking-wider mb-2">Produk yang Ingin Dibarter</p>
                     <div className="flex gap-4 items-start">
-                        {product.photo ? (
-                            <img
-                                src={`/storage/${product.photo}`}
-                                alt={product.title}
-                                onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.src = '/image/image default.jpg';
-                                }}
-                                className="w-20 h-20 rounded-xl object-cover border border-purple-200"
-                            />
-                        ) : (
-                            <div className="w-20 h-20 rounded-xl bg-purple-100 flex items-center justify-center text-purple-600 border border-purple-200">
-                                <Package size={28} />
-                            </div>
-                        )}
+                        <ProductImage
+                            src={product.photo}
+                            alt={product.title}
+                            containerClassName="w-20 h-20 rounded-xl overflow-hidden border border-purple-200 flex-shrink-0 bg-purple-100"
+                            aspect="aspect-square"
+                        />
                         <div className="flex-1 min-w-0">
                             <h2 className="font-bold text-lg text-gray-900 truncate">{product.title}</h2>
                             <p className="text-xs text-gray-600 mt-0.5">

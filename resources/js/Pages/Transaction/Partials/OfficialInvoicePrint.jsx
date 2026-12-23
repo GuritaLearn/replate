@@ -1,4 +1,5 @@
 import { Building2, User, Leaf, ShieldCheck, Coins, QrCode } from 'lucide-react';
+import { getCategoryLabel, getConditionLabel } from '@/Utils/productMeta';
 
 export default function OfficialInvoicePrint({ transaction, product, status, type }) {
     return (
@@ -98,7 +99,7 @@ export default function OfficialInvoicePrint({ transaction, product, status, typ
                                 <p className="text-[11px] text-gray-500 mt-0.5">{product.description ? (product.description.length > 80 ? product.description.substring(0, 80) + '...' : product.description) : '-'}</p>
                             </td>
                             <td className="border border-gray-300 p-3">
-                                <span className="capitalize">{product.category || 'Mentah'}</span> · <span className="capitalize">{product.condition?.replace(/_/g, ' ') || 'Layak'}</span>
+                                <span>{getCategoryLabel(product.category)}</span> · <span>{getConditionLabel(product.condition)}</span>
                             </td>
                             <td className="border border-gray-300 p-3 text-center font-bold">
                                 {transaction.quantity || 1} {product.unit || 'unit'}

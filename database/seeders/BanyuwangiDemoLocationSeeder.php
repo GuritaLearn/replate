@@ -42,15 +42,15 @@ class BanyuwangiDemoLocationSeeder extends Seeder
         $userIds = (clone $demoUsers)->pluck('id');
 
         $demoUsers->update([
-            'desa' => 'Tukangkayu',
-            'kecamatan' => 'Banyuwangi',
-            'address' => 'Kelurahan Tukangkayu, Kecamatan Banyuwangi',
+            'desa' => 'Bajulmati',
+            'kecamatan' => 'Wongsorejo',
+            'address' => 'Desa Bajulmati, Kecamatan Wongsorejo',
         ]);
 
         Product::whereIn('user_id', $userIds)->update([
-            'desa' => 'Tukangkayu',
-            'kecamatan' => 'Banyuwangi',
-            'pickup_address' => 'Kelurahan Tukangkayu, Kecamatan Banyuwangi',
+            'desa' => 'Bajulmati',
+            'kecamatan' => 'Wongsorejo',
+            'pickup_address' => 'Desa Bajulmati, Kecamatan Wongsorejo',
         ]);
     }
 }

@@ -5,6 +5,7 @@ import ConfirmModal from '@/Components/ConfirmModal';
 import Modal from '@/Components/Modal';
 import ProductImage from '@/Components/ui/ProductImage';
 import { formatTimeLeft } from '@/Utils/time';
+import { CATEGORY_LABELS, CATEGORY_COLORS } from '@/Utils/productMeta';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -27,6 +28,7 @@ import {
     CheckCircle2,
     ShieldCheck,
     AlertCircle,
+    Calendar,
     X,
 } from 'lucide-react';
 
@@ -40,7 +42,7 @@ function Badge({ children, color = 'gray' }) {
         gray: 'bg-gray-100 text-gray-800 border-gray-200',
     };
     return (
-        <span className={`inline-flex items-center text-xs font-bold px-3 py-1 rounded-lg border ${colors[color]}`}>
+        <span className={`inline-flex items-center text-xs font-medium px-2.5 py-1 rounded-md border ${colors[color]}`}>
             {children}
         </span>
     );
@@ -49,12 +51,12 @@ function Badge({ children, color = 'gray' }) {
 function InfoItem({ icon: Icon, label, value }) {
     return (
         <div className="flex items-center gap-3.5 py-3.5">
-            <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center flex-shrink-0 text-gray-600 border border-gray-200">
-                <Icon size={18} className="text-gray-600" />
+            <div className="w-9 h-9 rounded-lg bg-gray-50 flex items-center justify-center flex-shrink-0 text-gray-500 border border-gray-200">
+                <Icon size={16} className="text-gray-500" />
             </div>
-            <div>
-                <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">{label}</p>
-                <p className="text-sm sm:text-base font-bold text-gray-900 mt-0.5">{value}</p>
+            <div className="min-w-0">
+                <p className="text-xs font-medium text-gray-500">{label}</p>
+                <p className="text-sm font-medium text-gray-900 mt-0.5 break-words">{value}</p>
             </div>
         </div>
     );
@@ -79,9 +81,9 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
     const minutesLeft = Math.max(0, Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60)));
 
     const conditionLabels = {
-        layak_konsumsi: 'Layak Konsumsi / Siap Santap',
-        layak_olah: 'Bahan Olahan / Perlu Diolah',
-        layak_pakan_kompos: 'Pakan / Kompos',
+        layak_konsumsi: 'Layak Konsumsi Langsung',
+        layak_olah: 'Layak Konsumsi, Perlu Dimasak / Diolah',
+        layak_pakan_kompos: 'Pakan Hewan atau Kompos — Tidak untuk Manusia',
     };
 
     const conditionColors = {
@@ -97,17 +99,9 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
         donate: 'Donasi',
     };
 
-    const categoryLabels = {
-        mentah: 'Bahan Mentah',
-        olahan: 'Olahan (Siap Santap / Produk Olahan)',
-        hasil_bumi: 'Hasil Bumi',
-    };
+    const categoryLabels = CATEGORY_LABELS;
 
-    const categoryColors = {
-        mentah: 'green',
-        olahan: 'amber',
-        hasil_bumi: 'blue',
-    };
+    const categoryColors = CATEGORY_COLORS;
 
     const reportReasons = [
         { value: 'salah_tag_kategori', label: 'Tag / Kategori Tidak Sesuai (Misal: Pupuk/Kompos masuk Siap Konsumsi)' },
@@ -199,9 +193,10 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                             type="button"
                             disabled={reportModal.submitting}
                             onClick={() => setReportModal(prev => ({ ...prev, show: false }))}
-                            className="text-gray-500 hover:text-gray-700 p-1 rounded-lg"
+                            aria-label="Tutup modal laporan"
+                            className="text-gray-500 hover:text-gray-700 p-1 rounded-lg cursor-pointer"
                         >
-                            <X size={20} />
+                            <X size={20} aria-hidden="true" />
                         </button>
                     </div>
 
@@ -239,7 +234,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                                 <div className="mt-2.5 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2 animate-fadeIn">
                                     <AlertTriangle size={16} className="text-amber-600 mt-0.5 shrink-0" />
                                     <p className="leading-relaxed">
-                                        <strong>Pelanggaran Tag Pangan:</strong> Gunakan opsi ini jika produk non-konsumsi manusia (seperti pupuk, kompos, maggot, atau pakan ternak) keliru didaftarkan dengan tag <em>"Siap Konsumsi"</em> atau <em>"Bahan Olahan"</em>.
+                                        <strong>Pelanggaran Tag Pangan:</strong> Gunakan opsi ini jika produk non-konsumsi manusia (seperti pupuk, kompos, maggot, atau pakan ternak) keliru didaftarkan sebagai <em>"Siap Konsumsi"</em> atau <em>"Perlu Dimasak/Diolah"</em>.
                                     </p>
                                 </div>
                             )}
@@ -297,7 +292,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                             type="button"
                             disabled={reportModal.submitting}
                             onClick={() => setReportModal(prev => ({ ...prev, show: false }))}
-                            className="flex-1 py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-bold rounded-xl transition"
+                            className="flex-1 py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer"
                         >
                             Batal
                         </button>
@@ -305,7 +300,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                             type="button"
                             disabled={reportModal.submitting}
                             onClick={submitReport}
-                            className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold rounded-xl transition shadow-xs disabled:opacity-50"
+                            className="flex-1 py-3 px-4 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold rounded-xl transition shadow-xs disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                         >
                             {reportModal.submitting ? 'Mengirim...' : 'Kirim Laporan'}
                         </button>
@@ -364,7 +359,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                             </div>
 
                             {/* Title */}
-                            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-3">{product.title}</h1>
+                            <h1 className="text-xl sm:text-2xl font-semibold leading-snug text-gray-900 mb-3">{product.title}</h1>
 
                             {/* Price */}
                             {product.price ? (
@@ -372,7 +367,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                                     {product.discounted_price ? (
                                         <div className="space-y-1">
                                             <div className="flex items-baseline gap-2.5 flex-wrap">
-                                                <span className="text-3xl sm:text-4xl font-extrabold text-red-600">
+                                                <span className="text-2xl sm:text-3xl font-bold text-red-600">
                                                     Rp {product.discounted_price.toLocaleString('id-ID')}
                                                 </span>
                                                 <span className="text-sm font-semibold text-gray-600">
@@ -387,7 +382,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                                     ) : (
                                         <div className="space-y-1">
                                             <div className="flex items-baseline gap-2">
-                                                <span className="text-3xl sm:text-4xl font-extrabold text-emerald-700">
+                                                <span className="text-2xl sm:text-3xl font-bold text-emerald-700">
                                                     Rp {product.price.toLocaleString('id-ID')}
                                                 </span>
                                                 <span className="text-sm font-semibold text-gray-600">
@@ -399,7 +394,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                                 </div>
                             ) : (
                                 <div className="mb-4">
-                                    <span className="text-2xl sm:text-3xl font-extrabold text-blue-600">
+                                    <span className="text-xl sm:text-2xl font-bold text-blue-600">
                                         {product.transaction_mode === 'donate' ? 'Donasi Gratis' : 'Barter'}
                                     </span>
                                 </div>
@@ -420,7 +415,24 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
                                     }
                                 />
                                 <InfoItem icon={MapPin} label="Lokasi" value={`${product.desa}, ${product.kecamatan || 'Kecamatan belum diatur'}`} />
-                                <InfoItem icon={Clock} label="Sisa Waktu" value={`${formatTimeLeft(product.timeout_at)} lagi`} />
+                                <InfoItem
+                                    icon={Clock}
+                                    label={product.category === 'siap_santap' ? 'Batas Aman Konsumsi' : 'Sisa Waktu Tayang'}
+                                    value={`${formatTimeLeft(product.timeout_at)} lagi`}
+                                />
+                                {product.expired_at && (
+                                    <InfoItem
+                                        icon={Calendar}
+                                        label="Kedaluwarsa Kemasan"
+                                        value={new Date(product.expired_at).toLocaleString('id-ID', {
+                                            day: 'numeric',
+                                            month: 'short',
+                                            year: 'numeric',
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                        })}
+                                    />
+                                )}
                                 <InfoItem icon={Tag} label="Kategori & Kondisi" value={`${categoryLabels[product.category]} · ${conditionLabels[product.condition]}`} />
                             </div>
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
+import ProductImage from '@/Components/ui/ProductImage';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Receipt,
@@ -437,21 +438,11 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
                                                 <td className="py-4 px-5 max-w-xs print:p-2 print:border print:border-gray-400">
                                                     <div className="flex items-center gap-3">
                                                         <div className="w-11 h-11 rounded-xl bg-gray-100 overflow-hidden shrink-0 border border-gray-200 print:hidden">
-                                                            {product?.photo ? (
-                                                                <img
-                                                                    src={`/storage/${product.photo}`}
-                                                                    alt=""
-                                                                    className="w-full h-full object-cover"
-                                                                    onError={(e) => {
-                                                                        e.target.onerror = null;
-                                                                        e.target.src = '/image/image default.jpg';
-                                                                    }}
-                                                                />
-                                                            ) : (
-                                                                <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                                                    <Package size={18} />
-                                                                </div>
-                                                            )}
+                                                            <ProductImage
+                                                                src={product?.photo}
+                                                                alt={product?.title || 'Foto Produk'}
+                                                                aspect="aspect-square"
+                                                            />
                                                         </div>
                                                         <div className="min-w-0">
                                                             <p className="font-bold text-gray-900 print:text-gray-950 print:text-[10px] truncate text-xs sm:text-sm">

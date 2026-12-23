@@ -9,10 +9,14 @@ use App\Models\Transaction;
 use App\Models\BarterOffer;
 use App\Enums\BarterOfferStatus;
 use App\Enums\NotificationType;
+use App\Enums\PickupType;
 use App\Enums\ProductStatus;
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
+use App\Services\TransactionService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class ProcessProductTimeout extends Command
@@ -23,12 +27,38 @@ class ProcessProductTimeout extends Command
     public function handle()
     {
         $this->processExpiredPauses();
+        $this->processExpiredDropPointPickups();
         $this->processStaleTransactions();
         $this->processStage1();
         $this->processStage2();
         $this->processStage3();
 
         $this->info('Timeout processing selesai.');
+    }
+
+    /**
+     * Tangani barang yang sudah dititipkan di Pos Drop Point tetapi tidak diambil pembeli melewati batas waktu
+     */
+    private function processExpiredDropPointPickups(): void
+    {
+        $expiredPickups = Transaction::with('product')
+            ->where('status', TransactionStatus::CONFIRMED)
+            ->whereNotNull('dropped_off_at')
+            ->whereNotNull('pickup_deadline_at')
+            ->where('pickup_deadline_at', '<=', now())
+            ->get();
+
+        $service = app(TransactionService::class);
+        $processed = 0;
+
+        foreach ($expiredPickups as $transaction) {
+            $outcome = $service->handleUncollectedDropPoint($transaction);
+            if ($outcome !== 'skipped') {
+                $processed++;
+            }
+        }
+
+        $this->info("Expired drop point pickups: {$processed} diproses.");
     }
 
     /**
@@ -97,12 +127,15 @@ class ProcessProductTimeout extends Command
             ]);
         }
 
-        // Transaksi SALE (COD) yang dikonfirmasi tapi belum ada proof_photo dalam 2 jam → cancel
-        // Pisahkan dari staleConfirmed agar tidak double-cancel
-        // (COD seharusnya diselesaikan cepat; 2 jam cukup toleransi mengingat cron jalan per jam)
+        // Transaksi SALE (COD di rumah) yang dikonfirmasi tapi belum ada proof_photo dalam 2 jam → cancel
+        // Kecualikan produk drop_point karena pengambilan drop point dikelola via pickup_deadline_at
         $staleCodIds = Transaction::where('status', TransactionStatus::CONFIRMED)
             ->where('type', TransactionType::SALE)
             ->whereNull('proof_photo')
+            ->whereNull('dropped_off_at')
+            ->whereHas('product', function ($q) {
+                $q->where('pickup_type', '!=', PickupType::DROP_POINT->value);
+            })
             ->where('updated_at', '<=', now()->subHours(2))
             ->pluck('id');
 
@@ -134,9 +167,10 @@ class ProcessProductTimeout extends Command
         }
 
         // Confirmed lebih dari 48 jam (belum complete) → cancel
-        // Kecualikan yang sudah ditangani sebagai staleCod agar tidak double-cancel
+        // Kecualikan yang sudah ditangani sebagai staleCod atau sudah memiliki jadwal drop point
         $staleConfirmed = Transaction::where('status', TransactionStatus::CONFIRMED)
             ->whereNotIn('id', $staleCodIds)
+            ->whereNull('dropped_off_at')
             ->where('updated_at', '<=', now()->subHours(48))
             ->get();
 
@@ -231,40 +265,63 @@ class ProcessProductTimeout extends Command
     }
 
     /**
-     * TAHAP 3: 24 jam setelah masuk donasi, tidak diklaim → alihkan ke partner (cek kuota)
+     * TAHAP 3: Setelah jeda donasi habis (2 jam untuk siap santap, 24 jam untuk lainnya) dan tidak diklaim → alihkan ke partner (cek kuota)
      */
     private function processStage3()
     {
         $products = Product::where('status', ProductStatus::TIMEOUT_STAGE_2)
             ->where('timer_paused', false)
-            ->where('timeout_at', '<=', now()->subHours(24))
+            ->where('timeout_at', '<=', now()->subHours(2))
             ->get();
 
-        foreach ($products as $product) {
-            $conditionVal = $product->condition instanceof \BackedEnum ? $product->condition->value : (string) $product->condition;
-            $partnerType = match ($conditionVal) {
-                'layak_konsumsi' => ['umkm', 'kompos'],
-                'layak_olah' => ['umkm', 'kompos'],
-                'layak_pakan_kompos' => ['peternak', 'kompos', 'maggot'],
-                default => ['kompos'],
-            };
+        $transferredCount = 0;
 
-            $weightKg = ($product->weight_grams > 0) ? round($product->weight_grams / 1000) : $product->quantity;
+        foreach ($products as $candidate) {
+            $transfer = DB::transaction(function () use ($candidate) {
+                $product = Product::whereKey($candidate->id)->lockForUpdate()->first();
 
-            // Cari partner yang aktif DAN masih punya kuota
-            $partner = PartnerProfile::where('is_active', true)
-                ->whereIn('partner_type', $partnerType)
-                ->whereRaw('today_received_kg + ? <= daily_capacity_kg', [$weightKg])
-                ->first();
+                if (
+                    ! $product
+                    || $product->status !== ProductStatus::TIMEOUT_STAGE_2
+                    || $product->timer_paused
+                ) {
+                    return ['status' => 'skipped'];
+                }
 
-            // Fallback: cari partner tanpa cek kuota kalau semua penuh
-            if (!$partner) {
+                $categoryVal = $product->category instanceof \BackedEnum ? $product->category->value : (string) $product->category;
+                $donationWindowHours = Product::donationWindowHours($categoryVal);
+
+                if ($product->timeout_at > now()->subHours($donationWindowHours)) {
+                    return ['status' => 'skipped'];
+                }
+
+                $hasOpenDonationClaim = Transaction::where('product_id', $product->id)
+                    ->where('type', TransactionType::DONATION)
+                    ->whereIn('status', [TransactionStatus::PENDING, TransactionStatus::CONFIRMED])
+                    ->exists();
+
+                if ($hasOpenDonationClaim) {
+                    return ['status' => 'donation_pending'];
+                }
+
+                $partnerTypes = $product->eligiblePartnerTypes();
+
+                $weightKg = ($product->weight_grams > 0) ? round($product->weight_grams / 1000) : $product->quantity;
                 $partner = PartnerProfile::where('is_active', true)
-                    ->whereIn('partner_type', $partnerType)
+                    ->whereIn('partner_type', $partnerTypes)
+                    ->whereRaw('today_received_kg + ? <= daily_capacity_kg', [$weightKg])
+                    ->orderBy('id')
+                    ->lockForUpdate()
                     ->first();
-            }
 
-            if ($partner) {
+                if (! $partner) {
+                    return [
+                        'status' => 'no_partner_capacity',
+                        'product_id' => $product->id,
+                        'weight_kg' => $weightKg,
+                    ];
+                }
+
                 $partner->increment('today_received_kg', $weightKg);
 
                 Transaction::create([
@@ -277,33 +334,56 @@ class ProcessProductTimeout extends Command
                     'partner_id'       => $partner->user_id,
                 ]);
 
-                $product->status = ProductStatus::TIMEOUT_STAGE_3;
-                $product->save();
+                $product->update(['status' => ProductStatus::TIMEOUT_STAGE_3]);
 
-                $sisaKuota = $partner->daily_capacity_kg - $partner->today_received_kg;
-                Notification::create([
-                    'user_id' => $partner->user_id,
-                    'title' => 'Produk dialihkan kepada Anda',
-                    'message' => "\"{$product->title}\" ({$weightKg}kg) dialihkan. Sisa kuota hari ini: {$sisaKuota}kg.",
-                    'type' => NotificationType::PARTNER_TRANSFER,
-                    'related_id' => $product->id,
-                    'related_type' => Product::class,
-                ]);
+                return [
+                    'status' => 'transferred',
+                    'product' => $product,
+                    'partner' => $partner,
+                    'weight_kg' => $weightKg,
+                ];
+            });
 
-                Notification::create([
-                    'user_id' => $product->user_id,
-                    'title' => 'Produk dialihkan ke mitra',
-                    'message' => "\"{$product->title}\" dialihkan ke {$partner->user->name}.",
-                    'type' => NotificationType::PARTNER_TRANSFER,
-                    'related_id' => $product->id,
-                    'related_type' => Product::class,
+            if ($transfer['status'] === 'no_partner_capacity') {
+                Log::warning('Product remains in donation because no eligible partner has capacity.', [
+                    'product_id' => $transfer['product_id'],
+                    'weight_kg' => $transfer['weight_kg'],
                 ]);
-            } else {
-                $product->status = ProductStatus::TRANSFERRED;
-                $product->save();
+                $this->warn("Produk {$transfer['product_id']} tetap di jalur donasi: belum ada partner dengan kuota.");
+                continue;
             }
+
+            if ($transfer['status'] !== 'transferred') {
+                continue;
+            }
+
+            $product = $transfer['product'];
+            $partner = $transfer['partner'];
+            $weightKg = $transfer['weight_kg'];
+            $partner->refresh();
+            $sisaKuota = $partner->daily_capacity_kg - $partner->today_received_kg;
+
+            Notification::create([
+                'user_id' => $partner->user_id,
+                'title' => 'Produk dialihkan kepada Anda',
+                'message' => "\"{$product->title}\" ({$weightKg}kg) dialihkan. Sisa kuota hari ini: {$sisaKuota}kg.",
+                'type' => NotificationType::PARTNER_TRANSFER,
+                'related_id' => $product->id,
+                'related_type' => Product::class,
+            ]);
+
+            Notification::create([
+                'user_id' => $product->user_id,
+                'title' => 'Produk dialihkan ke mitra',
+                'message' => "\"{$product->title}\" dialihkan ke {$partner->user->name}.",
+                'type' => NotificationType::PARTNER_TRANSFER,
+                'related_id' => $product->id,
+                'related_type' => Product::class,
+            ]);
+
+            $transferredCount++;
         }
 
-        $this->info("Tahap 3: {$products->count()} produk dialihkan ke partner.");
+        $this->info("Tahap 3: {$transferredCount} produk dialihkan ke partner.");
     }
 }

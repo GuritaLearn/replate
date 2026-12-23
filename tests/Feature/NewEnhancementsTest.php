@@ -257,7 +257,7 @@ class NewEnhancementsTest extends TestCase
             'title' => 'Sayur Kangkung Segar',
             'description' => 'Sisa panen kebun',
             'photo' => 'products/kangkung.jpg',
-            'category' => ProductCategory::MENTAH,
+            'category' => ProductCategory::SAYUR_BUAH,
             'condition' => ProductCondition::LAYAK_KONSUMSI,
             'quantity' => 5,
             'unit' => 'ikat',

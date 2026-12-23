@@ -4,6 +4,7 @@ import ProductImage from '@/Components/ui/ProductImage';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { formatTimeLeftShort } from '@/Utils/time';
+import { CATEGORY_OPTIONS, CONDITION_OPTIONS, getCategoryLabel } from '@/Utils/productMeta';
 import {
     Search,
     Clock,
@@ -27,8 +28,8 @@ import {
 
 const CONDITION_MAP = {
     layak_konsumsi:    { label: 'Siap Konsumsi',  style: 'text-green-700 bg-green-50 border-green-200' },
-    layak_olah:        { label: 'Perlu Diolah',   style: 'text-amber-700 bg-amber-50 border-amber-200' },
-    layak_pakan_kompos:{ label: 'Pakan / Kompos', style: 'text-orange-700 bg-orange-50 border-orange-200' },
+    layak_olah:        { label: 'Perlu Dimasak',   style: 'text-amber-700 bg-amber-50 border-amber-200' },
+    layak_pakan_kompos:{ label: 'Pakan Hewan / Kompos', style: 'text-orange-700 bg-orange-50 border-orange-200' },
 };
 
 const SORT_OPTIONS = [
@@ -282,7 +283,15 @@ export default function Index({
 
     function handleVillageChange(value) {
         if (value === 'all') {
-            handleFilter('desa', 'all');
+            router.get('/marketplace', {
+                ...filters,
+                kecamatan: currentKecamatan || undefined,
+                desa: 'all',
+                page: undefined,
+            }, {
+                preserveState: true,
+                preserveScroll: true,
+            });
             return;
         }
 
@@ -311,10 +320,13 @@ export default function Index({
     const activeFilterCount = [filters.category, filters.condition, filters.mode, filters.kecamatan, filters.search, filters.sort, (filters.desa && filters.desa !== 'all' ? filters.desa : null)].filter(Boolean).length;
 
     // Filter list desa berdasarkan kecamatan yang sedang dipilih (jika ada)
-    const filteredVillages = filters.kecamatan
-        ? availableVillages.filter((v) => v.kecamatan === filters.kecamatan)
-        : availableVillages;
-    const selectedVillageValue = currentVillage && currentVillage !== 'all'
+    const filteredVillages = currentKecamatan
+        ? availableVillages.filter((v) => v.kecamatan === currentKecamatan)
+        : [];
+    const showUserVillage = userVillage && currentKecamatan === userKecamatan;
+    const selectedVillageValue = !currentKecamatan
+        ? ''
+        : currentVillage && currentVillage !== 'all'
         ? JSON.stringify([currentKecamatan || '', currentVillage])
         : 'all';
 
@@ -411,9 +423,16 @@ export default function Index({
                                 <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Kategori</p>
                                 <div className="flex flex-wrap gap-2">
                                     <FilterPill active={!filters.category} color="emerald" onClick={() => handleFilter('category', '')}>Semua</FilterPill>
-                                    <FilterPill active={filters.category === 'mentah'} color="emerald" onClick={() => handleFilter('category', 'mentah')}>Bahan Mentah</FilterPill>
-                                    <FilterPill active={filters.category === 'olahan'} color="emerald" onClick={() => handleFilter('category', 'olahan')}>Makanan Olahan</FilterPill>
-                                    <FilterPill active={filters.category === 'hasil_bumi'} color="emerald" onClick={() => handleFilter('category', 'hasil_bumi')}>Hasil Bumi</FilterPill>
+                                    {CATEGORY_OPTIONS.map((cat) => (
+                                        <FilterPill
+                                            key={cat.value}
+                                            active={filters.category === cat.value}
+                                            color="emerald"
+                                            onClick={() => handleFilter('category', cat.value)}
+                                        >
+                                            {cat.label}
+                                        </FilterPill>
+                                    ))}
                                 </div>
                             </div>
 
@@ -422,9 +441,16 @@ export default function Index({
                                 <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Kondisi</p>
                                 <div className="flex flex-wrap gap-2">
                                     <FilterPill active={!filters.condition} color="emerald" onClick={() => handleFilter('condition', '')}>Semua</FilterPill>
-                                    <FilterPill active={filters.condition === 'layak_konsumsi'} color="emerald" onClick={() => handleFilter('condition', 'layak_konsumsi')}>Siap Konsumsi</FilterPill>
-                                    <FilterPill active={filters.condition === 'layak_olah'} color="amber" onClick={() => handleFilter('condition', 'layak_olah')}>Perlu Diolah</FilterPill>
-                                    <FilterPill active={filters.condition === 'layak_pakan_kompos'} color="orange" onClick={() => handleFilter('condition', 'layak_pakan_kompos')}>Pakan / Kompos</FilterPill>
+                                    {CONDITION_OPTIONS.map((cond) => (
+                                        <FilterPill
+                                            key={cond.value}
+                                            active={filters.condition === cond.value}
+                                            color={cond.value === 'layak_olah' ? 'amber' : cond.value === 'layak_pakan_kompos' ? 'orange' : 'emerald'}
+                                            onClick={() => handleFilter('condition', cond.value)}
+                                        >
+                                            {cond.short_label}
+                                        </FilterPill>
+                                    ))}
                                 </div>
                             </div>
 
@@ -448,13 +474,13 @@ export default function Index({
                                     </p>
                                     <div className="relative">
                                         <select
-                                            value={filters.kecamatan || ''}
+                                            value={currentKecamatan || ''}
                                             onChange={(e) => {
                                                 const newKec = e.target.value;
                                                 router.get('/marketplace', {
                                                     ...filters,
                                                     kecamatan: newKec || undefined,
-                                                    desa: newKec ? 'all' : undefined,
+                                                    desa: 'all',
                                                     page: undefined,
                                                 }, {
                                                     preserveState: true,
@@ -482,17 +508,22 @@ export default function Index({
                                         <select
                                             value={selectedVillageValue}
                                             onChange={(e) => handleVillageChange(e.target.value)}
+                                            disabled={!currentKecamatan}
                                             aria-label="Filter berdasarkan desa atau kelurahan"
-                                            className="w-full appearance-none pl-3 pr-8 py-2.5 border border-gray-300 rounded-xl text-xs text-gray-800 bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 cursor-pointer"
+                                            className="w-full appearance-none pl-3 pr-8 py-2.5 border border-gray-300 rounded-xl text-xs text-gray-800 bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 cursor-pointer disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600"
                                         >
-                                            <option value="all">Semua Desa</option>
-                                            {userVillage && (
+                                            {!currentKecamatan ? (
+                                                <option value="">Pilih kecamatan dahulu</option>
+                                            ) : (
+                                                <option value="all">Semua Desa di {currentKecamatan}</option>
+                                            )}
+                                            {showUserVillage && (
                                                 <option value={JSON.stringify([userKecamatan || '', userVillage])}>
                                                     Desa Saya ({userVillage})
                                                 </option>
                                             )}
                                             {filteredVillages
-                                                .filter((v) => v.desa !== userVillage || v.kecamatan !== userKecamatan)
+                                                .filter((v) => !showUserVillage || v.desa !== userVillage)
                                                 .map((v) => (
                                                     <option
                                                         key={JSON.stringify([v.kecamatan, v.desa])}
@@ -553,7 +584,7 @@ export default function Index({
                             )}
                             {filters.category && (
                                 <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-lg">
-                                    {filters.category}
+                                    {getCategoryLabel(filters.category)}
                                     <button onClick={() => handleFilter('category', '')} aria-label="Hapus filter kategori" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-600 rounded"><X size={11} aria-hidden="true" /></button>
                                 </span>
                             )}
@@ -612,6 +643,8 @@ export default function Index({
                         <h3 className="text-lg font-bold text-gray-900">
                             {currentVillage && currentVillage !== 'all'
                                 ? `Belum ada sisa pangan aktif di Desa ${currentVillage}`
+                                : currentKecamatan
+                                    ? `Belum ada sisa pangan aktif di Kecamatan ${currentKecamatan}`
                                 : 'Tidak ada pangan yang sesuai pencarian'}
                         </h3>
                         <p className="text-xs sm:text-sm text-gray-600 max-w-md mx-auto leading-relaxed">

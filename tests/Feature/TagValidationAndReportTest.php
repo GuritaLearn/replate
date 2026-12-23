@@ -35,7 +35,7 @@ class TagValidationAndReportTest extends TestCase
         $response = $this->actingAs($user)->post(route('products.store'), [
             'title' => 'Pupuk Kompos Organik Desa',
             'description' => 'Pupuk siap pakai untuk menyuburkan tanaman pekarangan.',
-            'category' => ProductCategory::OLAHAN->value,
+            'category' => ProductCategory::OLAHAN_UMKM->value,
             'condition' => ProductCondition::LAYAK_KONSUMSI->value, // Tidak sesuai!
             'quantity' => 10,
             'unit' => 'kg',
@@ -66,7 +66,7 @@ class TagValidationAndReportTest extends TestCase
         $response = $this->actingAs($user)->post(route('products.store'), [
             'title' => 'Pupuk Kompos Organik Desa',
             'description' => 'Pupuk siap pakai untuk menyuburkan tanaman pekarangan.',
-            'category' => ProductCategory::OLAHAN->value,
+            'category' => ProductCategory::OLAHAN_UMKM->value,
             'condition' => ProductCondition::LAYAK_PAKAN_KOMPOS->value, // Sesuai!
             'quantity' => 10,
             'unit' => 'kg',

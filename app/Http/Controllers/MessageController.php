@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\NotificationType;
+use App\Enums\ProductStatus;
 use App\Events\MessageSent;
 use App\Models\Message;
 use App\Models\Notification;
@@ -112,7 +113,32 @@ class MessageController extends Controller
             'product_id' => 'nullable|exists:products,id',
         ]);
 
-        $productId = $request->input('product_id');
+        $productId = $validated['product_id'] ?? null;
+
+        if ($productId !== null) {
+            $product = Product::findOrFail($productId);
+
+            if (! in_array($product->user_id, [$request->user()->id, $partner->id], true)) {
+                return response()->json([
+                    'message' => 'Percakapan ini tidak terkait dengan produk tersebut.',
+                ], 422);
+            }
+
+            if (in_array($product->status, [
+                ProductStatus::SOLD,
+                ProductStatus::BARTERED,
+                ProductStatus::DONATED,
+                ProductStatus::TIMEOUT_STAGE_3,
+                ProductStatus::TRANSFERRED,
+                ProductStatus::DIALIHKAN_KE_MITRA,
+                ProductStatus::CANCELLED,
+            ], true)) {
+                return response()->json([
+                    'code' => 'product_chat_closed',
+                    'message' => 'Produk ini sudah tidak tersedia untuk transaksi. Chat produk ini ditutup.',
+                ], 409);
+            }
+        }
 
         $message = Message::create([
             'sender_id'   => $request->user()->id,

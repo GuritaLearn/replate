@@ -49,7 +49,7 @@ export default function Terms() {
                                 <ul className="list-disc pl-5 space-y-2">
                                     <li>Produk harus berupa food waste, hasil bumi berlebih, atau produk olahan dari food waste.</li>
                                     <li>Wajib menyertakan foto produk yang jelas dan representatif.</li>
-                                    <li>Wajib memilih klasifikasi kondisi yang sesuai: Layak Konsumsi, Layak Olah Ulang, atau Layak Pakan/Kompos.</li>
+                                    <li>Wajib memilih kondisi yang sesuai: Layak Konsumsi Langsung, Layak Konsumsi Perlu Dimasak/Diolah, atau Pakan Hewan/Kompos.</li>
                                     <li>Produk yang berjamur parah, berlendir, berbau busuk, bercampur sampah non-organik, atau mengandung bahan berbahaya <strong>tidak diperbolehkan</strong>.</li>
                                     <li>Produk olahan hanya dapat diunggah oleh penjual yang telah terverifikasi.</li>
                                     <li>Penjual bertanggung jawab penuh atas kondisi dan kebenaran deskripsi produk yang diunggah.</li>
@@ -61,18 +61,21 @@ export default function Terms() {
                         <section>
                             <h2 className="text-lg font-semibold text-gray-900 mb-3">4. Sistem Timeout Otomatis</h2>
                             <div className="bg-white rounded-xl border border-gray-100 p-5 text-sm text-gray-600 leading-relaxed space-y-3">
-                                <p>Setiap produk yang diunggah memiliki batas waktu tayang yang ditentukan berdasarkan kondisi produk:</p>
+                                <p>Setiap produk yang diunggah memiliki batas waktu tayang yang ditentukan berdasarkan kategori dan kondisi produk (serta dibatasi oleh tanggal kedaluwarsa kemasan jika dicantumkan):</p>
                                 <ul className="list-disc pl-5 space-y-2">
-                                    <li><strong>Layak Konsumsi:</strong> 48 jam</li>
-                                    <li><strong>Layak Olah Ulang:</strong> 5 hari</li>
-                                    <li><strong>Layak Pakan/Kompos:</strong> 7 hari</li>
-                                    <li><strong>Produk Olahan:</strong> 30 hari</li>
+                                    <li><strong>Makanan Siap Santap:</strong> 4 jam (6 jam jika perlu dipanaskan/diolah ulang)</li>
+                                    <li><strong>Daging, Ikan &amp; Telur:</strong> 12 jam (24 jam jika perlu dimasak/diolah)</li>
+                                    <li><strong>Roti &amp; Kue / Sayur / Buah (Siap Konsumsi):</strong> 24 jam (3 hari untuk sayur/buah yang perlu diolah)</li>
+                                    <li><strong>Makanan Kemasan Mendekati Kedaluwarsa:</strong> 3 hari (atau mengikuti waktu kedaluwarsa jika lebih cepat)</li>
+                                    <li><strong>Bahan Pokok &amp; Bahan Mentah Lainnya:</strong> 2 hari (5 hari jika perlu dimasak/diolah)</li>
+                                    <li><strong>Produk Olahan UMKM:</strong> 14 hari (atau mengikuti waktu kedaluwarsa jika lebih cepat)</li>
+                                    <li><strong>Sisa Organik / Pakan &amp; Kompos:</strong> 7 hari</li>
                                 </ul>
                                 <p>Mekanisme timeout bertingkat:</p>
                                 <ul className="list-disc pl-5 space-y-2">
                                     <li><strong>Tahap 1:</strong> Mendekati batas waktu → harga turun otomatis 25%.</li>
                                     <li><strong>Tahap 2:</strong> Batas waktu habis → produk masuk jalur donasi.</li>
-                                    <li><strong>Tahap 3:</strong> 24 jam tidak diklaim → produk dialihkan ke mitra pengolah sesuai kategori dan kuota.</li>
+                                    <li><strong>Tahap 3:</strong> 24 jam tidak diklaim (2 jam untuk makanan siap santap) → produk dialihkan ke mitra pengolah sesuai kategori dan kuota.</li>
                                 </ul>
                                 <p>Pengguna memahami dan menyetujui bahwa mekanisme ini berjalan secara otomatis untuk memastikan setiap produk tersalurkan.</p>
                             </div>
@@ -98,8 +101,8 @@ export default function Terms() {
                                 <p>RePoin adalah sistem reward yang diberikan kepada pengguna yang menyalurkan food waste melalui platform:</p>
                                 <ul className="list-disc pl-5 space-y-2">
                                     <li><strong>Layak Konsumsi:</strong> 3 RePoin per kilogram</li>
-                                    <li><strong>Layak Olah Ulang:</strong> 2 RePoin per kilogram</li>
-                                    <li><strong>Layak Pakan/Kompos:</strong> 1 RePoin per kilogram</li>
+                                    <li><strong>Layak Konsumsi, Perlu Dimasak/Diolah:</strong> 2 RePoin per kilogram</li>
+                                    <li><strong>Pakan Hewan/Kompos:</strong> 1 RePoin per kilogram</li>
                                 </ul>
                                 <p>RePoin baru dicairkan setelah penerima mengkonfirmasi penerimaan barang fisik. RePoin dapat ditukarkan di unit BUMDes sesuai ketentuan yang berlaku.</p>
                                 <p>Replate menerapkan mekanisme pengamanan (database locking) untuk mencegah eksploitasi poin ganda.</p>

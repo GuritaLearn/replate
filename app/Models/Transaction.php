@@ -27,6 +27,8 @@ class Transaction extends Model
         'barter_notes',
         'proof_photo',
         'completed_at',
+        'dropped_off_at',
+        'pickup_deadline_at',
     ];
 
     protected function casts(): array
@@ -38,6 +40,8 @@ class Transaction extends Model
             'quantity' => 'integer',
             'weight_grams' => 'integer',
             'completed_at' => 'datetime',
+            'dropped_off_at' => 'datetime',
+            'pickup_deadline_at' => 'datetime',
         ];
     }
 

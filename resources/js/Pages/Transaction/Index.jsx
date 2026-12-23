@@ -1,4 +1,5 @@
 import AppLayout from '@/Layouts/AppLayout';
+import ProductImage from '@/Components/ui/ProductImage';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import {
@@ -61,21 +62,11 @@ function TransactionCard({ transaction }) {
             <div className="flex items-center gap-4">
                 {/* Thumbnail */}
                 <div className="w-14 h-14 rounded-lg bg-gray-100 border border-gray-100 overflow-hidden shrink-0">
-                    {product?.photo ? (
-                        <img
-                            src={`/storage/${product.photo}`}
-                            alt=""
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                                e.target.onerror = null;
-                                e.target.src = '/image/image default.jpg';
-                            }}
-                        />
-                    ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-300">
-                            <Package size={22} />
-                        </div>
-                    )}
+                    <ProductImage
+                        src={product?.photo}
+                        alt={product?.title || 'Foto Produk'}
+                        aspect="aspect-square"
+                    />
                 </div>
 
                 {/* Info */}
@@ -102,6 +93,12 @@ function TransactionCard({ transaction }) {
                             <span className="flex items-center gap-1 text-[11px] text-gray-500">
                                 <Scale size={11} />
                                 {(product.weight_grams / 1000).toFixed(1)}kg
+                            </span>
+                        )}
+
+                        {transaction.status === 'confirmed' && transaction.dropped_off_at && (
+                            <span className="text-blue-800 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded text-[11px] font-medium">
+                                Di Drop Point
                             </span>
                         )}
 

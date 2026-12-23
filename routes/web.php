@@ -21,11 +21,25 @@ use Inertia\Inertia;
 // ============ LANDING PAGE & HALAMAN PUBLIK ============
 Route::get('/', function (ImpactAnalyticsService $impactService) {
     $featuredProducts = Product::with('user')
-        ->whereIn('status', [
-            ProductStatus::ACTIVE,
-            ProductStatus::TIMEOUT_STAGE_1,
-            ProductStatus::TIMEOUT_STAGE_2,
-        ])
+        ->where('quantity', '>', 0)
+        ->where(function ($query) {
+            $query->where(function ($query) {
+                $query->whereIn('status', [
+                    ProductStatus::ACTIVE,
+                    ProductStatus::TIMEOUT_STAGE_1,
+                ])->where(function ($query) {
+                    $query->where('timer_paused', true)
+                        ->orWhereNull('timeout_at')
+                        ->orWhere('timeout_at', '>', now());
+                });
+            })->orWhere(function ($query) {
+                $query->where('status', ProductStatus::TIMEOUT_STAGE_2)
+                    ->where(function ($query) {
+                        $query->where('timer_paused', true)
+                            ->orWhere('timeout_at', '>', now()->subHours(24));
+                    });
+            });
+        })
         ->latest()
         ->take(4)
         ->get();
@@ -87,6 +101,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/transactions', [TransactionController::class, 'index'])->name('transactions.index');
     Route::get('/transactions/{transaction}', [TransactionController::class, 'show'])->name('transactions.show');
     Route::patch('/transactions/{transaction}/confirm', [TransactionController::class, 'confirm'])->name('transactions.confirm');
+    Route::patch('/transactions/{transaction}/mark-dropped-off', [TransactionController::class, 'markDroppedOff'])->name('transactions.markDroppedOff');
+    Route::patch('/transactions/{transaction}/drop-point-expired', [TransactionController::class, 'dropPointExpired'])->name('transactions.dropPointExpired');
     Route::patch('/transactions/{transaction}/accept-donation', [TransactionController::class, 'acceptDonation'])->name('transactions.acceptDonation');
     Route::patch('/transactions/{transaction}/reject-donation', [TransactionController::class, 'rejectDonation'])->name('transactions.rejectDonation');
     Route::match(['patch', 'post'], '/transactions/{transaction}/complete', [TransactionController::class, 'complete'])->name('transactions.complete');
@@ -152,6 +168,11 @@ Route::middleware(['auth', 'role:partner'])->prefix('partner')->name('partner.')
     Route::get('/dashboard', [DashboardController::class, 'partner'])->name('dashboard');
     Route::get('/history', [DashboardController::class, 'partnerHistory'])->name('history');
     Route::patch('/transactions/{transaction}/confirm', [TransactionController::class, 'partnerConfirm'])->name('confirm');
+});
+
+// ============ Test Notifications ============
+Route::get('/toast-test', function () {
+    return redirect('/')->with('success', 'Toast berhasil muncul!');
 });
 
 require __DIR__.'/auth.php';

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\BarterOfferStatus;
 use App\Enums\NotificationType;
+use App\Enums\PickupType;
 use App\Enums\ProductStatus;
 use App\Enums\ReportReason;
 use App\Enums\ReportStatus;
@@ -260,8 +261,62 @@ class TransactionController extends Controller
             'transaction' => $transaction,
             'isBuyer' => $user->id === $transaction->buyer_id,
             'isSeller' => $user->id === $transaction->seller_id,
+            'isAdmin' => $user->isAdmin(),
             'hasReviewed' => $hasReviewed,
         ]);
+    }
+
+    /**
+     * Penjual menandai barang sudah dititipkan di Pos Drop Point
+     */
+    public function markDroppedOff(Request $request, Transaction $transaction)
+    {
+        if ($transaction->seller_id !== $request->user()->id) {
+            return back()->with('error', 'Anda tidak memiliki akses.');
+        }
+
+        try {
+            $this->transactionService->markDroppedOff($transaction);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Barang ditandai sudah berada di Pos Drop Point dan notifikasi dikirim ke pembeli.');
+    }
+
+    /**
+     * Proses barang Drop Point yang tidak diambil pembeli hingga melewati batas waktu
+     */
+    public function dropPointExpired(Request $request, Transaction $transaction)
+    {
+        $user = $request->user();
+
+        if ($transaction->seller_id !== $user->id && ! $user->isAdmin()) {
+            return back()->with('error', 'Anda tidak memiliki akses.');
+        }
+
+        if ($transaction->status !== TransactionStatus::CONFIRMED) {
+            return back()->with('error', 'Transaksi tidak dalam status dikonfirmasi.');
+        }
+
+        if ($transaction->dropped_off_at === null) {
+            return back()->with('error', 'Barang belum ditandai berada di Pos Drop Point.');
+        }
+
+        if (! $user->isAdmin() && $transaction->pickup_deadline_at && $transaction->pickup_deadline_at->gt(now())) {
+            return back()->with('error', 'Batas waktu pengambilan pembeli di Pos Drop Point belum berakhir.');
+        }
+
+        $outcome = $this->transactionService->handleUncollectedDropPoint($transaction);
+
+        $message = match ($outcome) {
+            'relisted' => 'Transaksi dibatalkan dan stok dikembalikan ke marketplace agar bisa diambil warga lain.',
+            'transferred_to_partner' => 'Transaksi dibatalkan dan barang dialihkan ke mitra pengolah karena batas konsumsi telah habis.',
+            'no_partner_capacity' => 'Transaksi dibatalkan dan produk dibuka sebagai donasi di Pos Drop Point karena kuota mitra hari ini penuh.',
+            default => 'Transaksi sudah diproses sebelumnya.',
+        };
+
+        return back()->with('success', $message);
     }
 
     /**

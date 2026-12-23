@@ -16,8 +16,8 @@ class RoleSeeder extends Seeder
             'email' => 'admin@replate.com',
             'password' => Hash::make('password'),
             'role' => 'admin',
-            'desa' => 'Tukangkayu',
-            'kecamatan' => 'Banyuwangi',
+            'desa' => 'Bajulmati',
+            'kecamatan' => 'Wongsorejo',
         ]);
 
         // User biasa
@@ -26,8 +26,8 @@ class RoleSeeder extends Seeder
             'email' => 'user@replate.com',
             'password' => Hash::make('password'),
             'role' => 'user',
-            'desa' => 'Tukangkayu',
-            'kecamatan' => 'Banyuwangi',
+            'desa' => 'Bajulmati',
+            'kecamatan' => 'Wongsorejo',
             'whatsapp_number' => '628123456789',
         ]);
 
@@ -37,8 +37,8 @@ class RoleSeeder extends Seeder
             'email' => 'seller@replate.com',
             'password' => Hash::make('password'),
             'role' => 'verified_seller',
-            'desa' => 'Tukangkayu',
-            'kecamatan' => 'Banyuwangi',
+            'desa' => 'Bajulmati',
+            'kecamatan' => 'Wongsorejo',
             'whatsapp_number' => '628987654321',
         ]);
 
@@ -48,8 +48,8 @@ class RoleSeeder extends Seeder
             'email' => 'partner@replate.com',
             'password' => Hash::make('password'),
             'role' => 'partner',
-            'desa' => 'Tukangkayu',
-            'kecamatan' => 'Banyuwangi',
+            'desa' => 'Bajulmati',
+            'kecamatan' => 'Wongsorejo',
             'whatsapp_number' => '628111222333',
         ]);
     }

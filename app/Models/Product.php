@@ -38,6 +38,7 @@ class Product extends Model
         'pickup_type',
         'timeout_at',
         'timeout_stage1_at',
+        'expired_at',
         'status',
         'timer_paused',
         'timer_paused_at',
@@ -53,6 +54,7 @@ class Product extends Model
             'pickup_type' => PickupType::class,
             'timeout_at' => 'datetime',
             'timeout_stage1_at' => 'datetime',
+            'expired_at' => 'datetime',
             'timer_paused_at' => 'datetime',
             'timer_paused' => 'boolean',
             'price' => 'integer',
@@ -99,28 +101,89 @@ class Product extends Model
     // ==================== HELPER ====================
 
     /**
-     * Hitung timeout_at berdasarkan kondisi produk
+     * Tentukan durasi tayang default (dalam menit) berdasarkan kategori dan kondisi produk
      */
-    public static function calculateTimeout(string $condition): Carbon
+    public static function resolveTimeoutMinutes(string $condition, ?string $category = null): int
     {
+        if ($condition === ProductCondition::LAYAK_PAKAN_KOMPOS->value || $category === ProductCategory::SISA_ORGANIK->value) {
+            return $category === ProductCategory::SIAP_SANTAP->value
+                ? 24 * 60
+                : 7 * 24 * 60;
+        }
+
+        if ($category !== null) {
+            return match ($category) {
+                ProductCategory::SIAP_SANTAP->value => $condition === ProductCondition::LAYAK_OLAH->value ? 6 * 60 : 4 * 60,
+                ProductCategory::ROTI_KUE->value, ProductCategory::ROTI_KEMASAN->value => 24 * 60,
+                ProductCategory::MAKANAN_KEMASAN->value => 72 * 60,
+                ProductCategory::SAYUR->value, ProductCategory::BUAH->value, ProductCategory::SAYUR_BUAH->value => $condition === ProductCondition::LAYAK_OLAH->value ? 72 * 60 : 24 * 60,
+                ProductCategory::DAGING_IKAN_TELUR->value => $condition === ProductCondition::LAYAK_OLAH->value ? 24 * 60 : 12 * 60,
+                ProductCategory::BAHAN_POKOK->value => $condition === ProductCondition::LAYAK_OLAH->value ? 5 * 24 * 60 : 48 * 60,
+                ProductCategory::OLAHAN_UMKM->value => 14 * 24 * 60,
+                default => 48 * 60,
+            };
+        }
+
         return match ($condition) {
-            'layak_konsumsi' => now()->addHours(48),
-            'layak_olah' => now()->addDays(5),
-            'layak_pakan_kompos' => now()->addDays(7),
-            default => now()->addDays(30),
+            ProductCondition::LAYAK_KONSUMSI->value => 48 * 60,
+            ProductCondition::LAYAK_OLAH->value => 5 * 24 * 60,
+            ProductCondition::LAYAK_PAKAN_KOMPOS->value => 7 * 24 * 60,
+            default => 30 * 24 * 60,
         };
     }
 
     /**
-     * Hitung timeout stage 1 (75% dari durasi)
+     * Hitung timeout_at efektif berdasarkan kategori, kondisi, dan batas kedaluwarsa opsional
      */
-    public static function calculateTimeoutStage1(string $condition): Carbon
+    public static function calculateTimeout(string $condition, ?string $category = null, ?Carbon $expiredAt = null): Carbon
     {
-        return match ($condition) {
-            'layak_konsumsi' => now()->addHours(36),
-            'layak_olah' => now()->addDays(3)->addHours(18),
-            'layak_pakan_kompos' => now()->addDays(5)->addHours(6),
-            default => now()->addDays(22)->addHours(12),
+        $now = now();
+        $defaultTimeout = $now->copy()->addMinutes(self::resolveTimeoutMinutes($condition, $category));
+
+        if ($expiredAt !== null && $expiredAt->greaterThan($now) && $expiredAt->lessThan($defaultTimeout)) {
+            return $expiredAt->copy();
+        }
+
+        return $defaultTimeout;
+    }
+
+    /**
+     * Hitung timeout stage 1 (75% dari durasi efektif)
+     */
+    public static function calculateTimeoutStage1(string $condition, ?string $category = null, ?Carbon $expiredAt = null): Carbon
+    {
+        $now = now();
+        $effectiveTimeout = self::calculateTimeout($condition, $category, $expiredAt);
+        $totalMinutes = max(1, (int) $now->diffInMinutes($effectiveTimeout, false));
+
+        return $now->copy()->addMinutes((int) round($totalMinutes * 0.75));
+    }
+
+    /**
+     * Jeda waktu di jalur donasi sebelum dialihkan ke mitra (dalam jam)
+     */
+    public static function donationWindowHours(?string $category = null): int
+    {
+        return $category === ProductCategory::SIAP_SANTAP->value ? 2 : 24;
+    }
+
+    /**
+     * Daftar tipe mitra pengolah yang sesuai untuk produk ini saat dialihkan/dispute
+     */
+    public function eligiblePartnerTypes(): array
+    {
+        $categoryVal = $this->category instanceof \BackedEnum ? $this->category->value : (string) $this->category;
+        $conditionVal = $this->condition instanceof \BackedEnum ? $this->condition->value : (string) $this->condition;
+
+        if ($categoryVal === ProductCategory::SIAP_SANTAP->value) {
+            return ['kompos', 'maggot'];
+        }
+
+        return match ($conditionVal) {
+            ProductCondition::LAYAK_KONSUMSI->value,
+            ProductCondition::LAYAK_OLAH->value => ['umkm', 'kompos', 'maggot'],
+            ProductCondition::LAYAK_PAKAN_KOMPOS->value => ['peternak', 'kompos', 'maggot'],
+            default => ['kompos'],
         };
     }
 }

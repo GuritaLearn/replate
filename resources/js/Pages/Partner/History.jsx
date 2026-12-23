@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
+import ProductImage from '@/Components/ui/ProductImage';
 import { Head, Link } from '@inertiajs/react';
 import {
     History as HistoryIcon,
@@ -107,17 +108,12 @@ export default function History({ history, totalWeight }) {
                                         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                                             {/* Photo & Info */}
                                             <div className="flex items-start gap-4 flex-1">
-                                                {product?.photo ? (
-                                                    <img
-                                                        src={`/storage/${product.photo}`}
-                                                        alt={product.title}
-                                                        className="w-16 h-16 rounded-xl object-cover border border-gray-200 flex-shrink-0"
-                                                    />
-                                                ) : (
-                                                    <div className="w-16 h-16 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-400 flex-shrink-0">
-                                                        <Package size={24} />
-                                                    </div>
-                                                )}
+                                                <ProductImage
+                                                    src={product?.photo}
+                                                    alt={product?.title || 'Foto Produk'}
+                                                    containerClassName="w-16 h-16 rounded-xl overflow-hidden border border-gray-200 flex-shrink-0 bg-gray-100"
+                                                    aspect="aspect-square"
+                                                />
 
                                                 <div className="space-y-1">
                                                     <div className="flex items-center gap-2 flex-wrap">

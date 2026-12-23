@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProductStatus;
 use App\Models\Message;
 use App\Models\Notification;
 use App\Models\Product;
@@ -66,5 +67,49 @@ class ChatTest extends TestCase
         $response = $this->actingAs($user)->get("/products/{$product->id}/chat");
 
         $response->assertSessionHas('error', 'Tidak bisa chat dengan diri sendiri.');
+    }
+
+    public function test_user_cannot_send_product_chat_after_product_is_closed(): void
+    {
+        $sender = User::factory()->create();
+        $seller = User::factory()->create();
+        $product = Product::factory()->create([
+            'user_id' => $seller->id,
+            'status' => ProductStatus::SOLD,
+        ]);
+
+        $response = $this->actingAs($sender)->postJson("/chat/{$seller->id}", [
+            'body' => 'Apakah masih tersedia?',
+            'product_id' => $product->id,
+        ]);
+
+        $response->assertStatus(409)
+            ->assertJsonPath('code', 'product_chat_closed');
+
+        $this->assertDatabaseMissing('messages', [
+            'product_id' => $product->id,
+            'body' => 'Apakah masih tersedia?',
+        ]);
+    }
+
+    public function test_donation_chat_remains_open_while_product_is_in_donation_path(): void
+    {
+        $sender = User::factory()->create();
+        $seller = User::factory()->create();
+        $product = Product::factory()->create([
+            'user_id' => $seller->id,
+            'status' => ProductStatus::TIMEOUT_STAGE_2,
+        ]);
+
+        $response = $this->actingAs($sender)->postJson("/chat/{$seller->id}", [
+            'body' => 'Apakah masih tersedia untuk donasi?',
+            'product_id' => $product->id,
+        ]);
+
+        $response->assertOk();
+        $this->assertDatabaseHas('messages', [
+            'product_id' => $product->id,
+            'body' => 'Apakah masih tersedia untuk donasi?',
+        ]);
     }
 }
