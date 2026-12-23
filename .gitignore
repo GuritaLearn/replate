@@ -1,28 +1,64 @@
-*.log
-.DS_Store
+# Git
+.git
+
+# Environment
 .env
+.env.*
 .env.backup
 .env.production
-.phpactor.json
-.phpunit.result.cache
-/.codex
-/.cursor/
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
-/auth.json
+
+# Dependencies
+/vendor
 /node_modules
+
+# Laravel
 /public/build
-/public/fonts-manifest.dev.json
-/public/hot
 /public/storage
+/storage
 /storage/*.key
 /storage/pail
-/vendor
+
+# Testing
+/tests
+phpunit.xml
+.phpunit.result.cache
+/.phpunit.cache
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+docker-setup.md
+
+# Documentation
+*.md
+
+# IDEs and Editors
+.idea
+.vscode
+/.codex
+/.cursor/
+/.nova
+/.zed
+.phpactor.json
+/auth.json
 _ide_helper.php
+
+# Laravel / Homestead
 Homestead.json
 Homestead.yaml
+
+# Generated files
+/public/fonts-manifest.dev.json
+/public/hot
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
 Thumbs.db
 
+# Deployment
+deploy.sh
+docker/
