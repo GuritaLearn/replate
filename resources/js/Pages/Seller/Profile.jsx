@@ -27,7 +27,8 @@ import {
     AlertCircle,
     ChevronRight,
     Leaf,
-    ShoppingBag
+    ShoppingBag,
+    Coins
 } from 'lucide-react';
 
 const userReportReasons = [
@@ -277,6 +278,14 @@ export default function Profile({
                                                 Terverifikasi
                                             </span>
                                         )}
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-full text-xs font-semibold">
+                                            <Coins size={12} className="text-amber-700" />
+                                            {seller.points ?? 0} RePoin
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-stone-100 border border-stone-200 text-stone-800 rounded-full text-xs font-semibold">
+                                            <Award size={12} className="text-emerald-700" />
+                                            {seller.level_title || impactStats?.level_title || 'Warga Peduli'}
+                                        </span>
                                         {seller.is_blacklisted && (
                                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-red-100 text-red-700 rounded-full text-xs font-semibold">
                                                 Non-Aktif
@@ -350,7 +359,19 @@ export default function Profile({
                         )}
 
                         {/* Quick Stats Grid */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4">
+                            <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5 text-center">
+                                <div className="flex items-center justify-center gap-1 text-amber-700 mb-0.5">
+                                    <Coins size={16} />
+                                    <span className="text-base sm:text-lg font-bold text-gray-900">
+                                        {seller.points ?? 0}
+                                    </span>
+                                </div>
+                                <p className="text-[11px] text-amber-900 font-semibold">
+                                    RePoin Komunitas
+                                </p>
+                            </div>
+
                             <div className="bg-white border border-gray-200 rounded-xl p-3.5 text-center">
                                 <div className="flex items-center justify-center gap-1 text-amber-500 mb-0.5">
                                     <Star size={16} className="fill-amber-400" />

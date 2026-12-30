@@ -6,6 +6,7 @@ use App\Enums\BarterOfferStatus;
 use App\Enums\PartnerType;
 use App\Enums\ProductCategory;
 use App\Enums\ProductStatus;
+use App\Enums\TransactionMode;
 use App\Enums\TransactionStatus;
 use App\Enums\TransactionType;
 use App\Enums\UserRole;
@@ -39,13 +40,25 @@ class ProcessTimeoutTest extends TestCase
         $this->assertEquals(7500, $product->discounted_price);
     }
 
-    public function test_stage_2_moves_expired_product_to_donation_path(): void
+    public function test_stage_2_transfers_expired_sell_or_barter_directly_to_partner_without_public_donation(): void
     {
         $seller = User::factory()->create();
         $buyer = User::factory()->create();
+        $partnerUser = User::factory()->create(['role' => UserRole::PARTNER]);
+
+        PartnerProfile::create([
+            'user_id' => $partnerUser->id,
+            'partner_type' => PartnerType::UMKM->value,
+            'daily_capacity_kg' => 100,
+            'today_received_kg' => 0,
+            'is_active' => true,
+        ]);
 
         $product = Product::factory()->create([
             'user_id' => $seller->id,
+            'transaction_mode' => TransactionMode::SELL_AND_BARTER,
+            'condition' => 'layak_konsumsi',
+            'weight_grams' => 2000,
             'status' => ProductStatus::TIMEOUT_STAGE_1,
             'timer_paused' => false,
             'timeout_at' => now()->subMinute(),
@@ -63,8 +76,30 @@ class ProcessTimeoutTest extends TestCase
         $product->refresh();
         $offer->refresh();
 
-        $this->assertEquals(ProductStatus::TIMEOUT_STAGE_2, $product->status);
+        $this->assertEquals(ProductStatus::TIMEOUT_STAGE_3, $product->status);
         $this->assertEquals(BarterOfferStatus::REJECTED, $offer->status);
+        $this->assertDatabaseHas('transactions', [
+            'product_id' => $product->id,
+            'partner_id' => $partnerUser->id,
+            'type' => TransactionType::PARTNER_TRANSFER->value,
+        ]);
+    }
+
+    public function test_stage_2_moves_expired_donate_listing_to_donation_window(): void
+    {
+        $seller = User::factory()->create();
+
+        $product = Product::factory()->create([
+            'user_id' => $seller->id,
+            'transaction_mode' => TransactionMode::DONATE,
+            'status' => ProductStatus::ACTIVE,
+            'timer_paused' => false,
+            'timeout_at' => now()->subMinute(),
+        ]);
+
+        $this->artisan('products:process-timeout')->assertSuccessful();
+
+        $this->assertEquals(ProductStatus::TIMEOUT_STAGE_2, $product->fresh()->status);
     }
 
     public function test_stage_3_transfers_unclaimed_donation_to_partner(): void

@@ -15,7 +15,7 @@ export default function FourPillarsSection() {
         {
             title: 'Klaim donasi',
             icon: HeartHandshake,
-            description: 'Produk yang berubah ke status donasi dapat diklaim melalui marketplace. RePoin dicatat setelah transaksi selesai.',
+            description: 'Produk berstatus donasi dapat diklaim melalui marketplace (maksimal 2 klaim per hari). RePoin dicatat sebagai reputasi setelah transaksi selesai.',
         },
     ];
 

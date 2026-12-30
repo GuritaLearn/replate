@@ -30,6 +30,9 @@ import {
     AlertCircle,
     Calendar,
     X,
+    Coins,
+    Star,
+    Award,
 } from 'lucide-react';
 
 function Badge({ children, color = 'gray' }) {
@@ -62,7 +65,7 @@ function InfoItem({ icon: Icon, label, value }) {
     );
 }
 
-export default function Show({ product, reservedQty = 0, availableQty }) {
+export default function Show({ product, reservedQty = 0, availableQty, sellerReputation = null, dailyDonationQuota = null }) {
     const { auth } = usePage().props;
     const isOwner = auth?.user?.id === product.user_id;
     const isSpecialRole = auth?.user?.role === 'admin' || auth?.user?.role === 'partner';
@@ -83,7 +86,7 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
     const conditionLabels = {
         layak_konsumsi: 'Layak Konsumsi Langsung',
         layak_olah: 'Layak Konsumsi, Perlu Dimasak / Diolah',
-        layak_pakan_kompos: 'Pakan Hewan atau Kompos — Tidak untuk Manusia',
+        layak_pakan_kompos: 'Pakan Hewan atau Kompos (Tidak untuk Manusia)',
     };
 
     const conditionColors = {
@@ -449,30 +452,52 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
 
                             {/* Seller info */}
                             {product.user && (
-                                <Link href={`/user/${product.user.id}`} className="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-2xl flex items-center justify-between gap-3.5 hover:bg-gray-100 transition group shadow-xs">
-                                    <div className="flex items-center gap-3.5">
-                                        <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800 font-bold text-base shrink-0 border border-emerald-200">
-                                            {product.user.name.charAt(0)}
-                                        </div>
-                                        <div>
-                                            <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Penjual / Pemilik</p>
-                                            <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                                                <p className="text-base font-bold text-gray-900 group-hover:text-emerald-700 transition">{product.user.name}</p>
-                                                {product.user.role === 'verified_seller' && (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold">
-                                                        <ShieldCheck size={13} className="text-emerald-700" />
-                                                        Verified Seller
-                                                    </span>
-                                                )}
+                                <Link href={`/user/${product.user.id}`} className="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-2xl flex flex-col gap-3 hover:bg-gray-100 transition group shadow-xs">
+                                    <div className="flex items-center justify-between gap-3.5">
+                                        <div className="flex items-center gap-3.5">
+                                            <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-800 font-bold text-base shrink-0 border border-emerald-200">
+                                                {product.user.name.charAt(0)}
+                                            </div>
+                                            <div>
+                                                <p className="text-xs font-bold text-gray-600 uppercase tracking-wide">Penjual / Pemilik</p>
+                                                <div className="flex items-center gap-2 flex-wrap mt-0.5">
+                                                    <p className="text-base font-bold text-gray-900 group-hover:text-emerald-700 transition">{product.user.name}</p>
+                                                    {product.user.role === 'verified_seller' && (
+                                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold">
+                                                            <ShieldCheck size={13} className="text-emerald-700" />
+                                                            Verified Seller
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
+                                        <span className="text-xs sm:text-sm text-emerald-700 font-bold group-hover:translate-x-1 transition shrink-0">Profil Penjual →</span>
                                     </div>
-                                    <span className="text-xs sm:text-sm text-emerald-700 font-bold group-hover:translate-x-1 transition">Profil Penjual →</span>
+
+                                    <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-gray-200/80 text-xs">
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 font-bold">
+                                            <Coins size={13} className="text-amber-700" />
+                                            {sellerReputation?.points ?? product.user.points ?? 0} RePoin
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">
+                                            <Award size={13} className="text-emerald-700" />
+                                            {sellerReputation?.level_title || 'Warga Peduli'}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-gray-200 text-gray-800 font-semibold">
+                                            <Star size={13} className="text-amber-500 fill-amber-400" />
+                                            {sellerReputation?.rating_count > 0
+                                                ? `${Number(sellerReputation.rating_avg).toFixed(1)} (${sellerReputation.rating_count} ulasan)`
+                                                : 'Belum ada ulasan'}
+                                        </span>
+                                        <span className="text-gray-700 font-medium ml-auto">
+                                            {sellerReputation?.completed_tx ?? 0} transaksi selesai
+                                        </span>
+                                    </div>
                                 </Link>
                             )}
 
                             {/* Trust banner jika kategori olahan */}
-                            {product.category === 'olahan' && (
+                            {(product.category === 'olahan_umkm' || product.category === 'olahan') && (
                                 <div className="mt-3.5 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start gap-3 text-xs sm:text-sm text-emerald-950">
                                     <ShieldCheck size={18} className="text-emerald-700 mt-0.5 shrink-0" />
                                     <div>
@@ -652,7 +677,27 @@ export default function Show({ product, reservedQty = 0, availableQty }) {
 
                                     {(product.transaction_mode === 'donate' || product.status === 'timeout_stage_2') && (
                                         <div className="space-y-3">
-                                            {currentAvailable > 0 ? (
+                                            {dailyDonationQuota && (
+                                                <div className={`px-3.5 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 ${
+                                                    dailyDonationQuota.used >= dailyDonationQuota.limit
+                                                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                                                        : 'bg-blue-50/70 border-blue-200 text-blue-900'
+                                                }`}>
+                                                    <span>Kuota klaim donasi harian Anda</span>
+                                                    <span className="font-bold">{dailyDonationQuota.used} / {dailyDonationQuota.limit} hari ini</span>
+                                                </div>
+                                            )}
+
+                                            {dailyDonationQuota && dailyDonationQuota.used >= dailyDonationQuota.limit ? (
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    className="w-full flex items-center justify-center gap-2 py-3.5 bg-gray-200 text-gray-700 font-bold rounded-xl cursor-not-allowed text-sm sm:text-base"
+                                                >
+                                                    <Clock size={18} />
+                                                    Batas Klaim Harian Tercapai ({dailyDonationQuota.limit}/hari)
+                                                </button>
+                                            ) : currentAvailable > 0 ? (
                                                 <>
                                                     <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl space-y-2.5">
                                                         <div className="flex items-center justify-between">

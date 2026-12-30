@@ -131,7 +131,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 
     Route::get('/points', [App\Http\Controllers\PointController::class, 'index'])->name('points.index');
-    Route::post('/points/redeem', [App\Http\Controllers\PointController::class, 'redeem'])->name('points.redeem');
 
     // Chat
     Route::get('/chat', [MessageController::class, 'index'])->name('chat.index');
@@ -158,9 +157,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/partners/{profile}/toggle', [AdminController::class, 'togglePartner'])->name('partners.toggle');
     Route::get('/users', [AdminController::class, 'users'])->name('users');
     Route::patch('/users/{user}/toggle-blacklist', [AdminController::class, 'toggleBlacklist'])->name('users.toggleBlacklist');
-    Route::get('/redeem', [AdminController::class, 'redeemPage'])->name('redeem');
-    Route::get('/redeem/search', [AdminController::class, 'redeemSearch'])->name('redeem.search');
-    Route::post('/redeem/process', [AdminController::class, 'redeemProcess'])->name('redeem.process');
 });
 
 // ============ PARTNER ONLY ============

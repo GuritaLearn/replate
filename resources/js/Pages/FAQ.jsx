@@ -70,7 +70,7 @@ const faqData = [
         items: [
             {
                 question: 'Bagaimana cara mengklaim donasi makanan?',
-                answer: 'Produk berlabel donasi gratis dapat diklaim langsung di marketplace. Anda bisa menentukan berapa porsi/unit donasi yang diambil, lalu mengonfirmasi janji temu serah terima dengan pendonor.',
+                answer: 'Produk berlabel donasi gratis dapat diklaim langsung di marketplace dengan batas maksimal 2 klaim donasi per akun per hari agar pembagian pangan lebih merata. Anda bisa memilih jumlah unit donasi yang diambil, lalu menunggu konfirmasi serah terima dengan pendonor.',
             },
             {
                 question: 'Bagaimana alur barter hasil bumi di Replate?',
@@ -83,19 +83,19 @@ const faqData = [
         ],
     },
     {
-        category: 'Sistem RePoin & Penukaran Reward',
+        category: 'Sistem RePoin & Reputasi Komunitas',
         items: [
             {
                 question: 'Apa itu RePoin dan bagaimana perhitungannya?',
-                answer: 'RePoin adalah poin apresiasi yang otomatis didapatkan penjual/pendonor setiap berhasil menyelamatkan makanan. Formula perolehan: Layak Konsumsi Langsung = 3 poin/kg, Layak Konsumsi Perlu Dimasak/Diolah = 2 poin/kg, Pakan Hewan/Kompos = 1 poin/kg.',
+                answer: 'RePoin adalah skor apresiasi dan reputasi komunitas yang otomatis didapatkan penjual/pendonor setiap berhasil menyelamatkan makanan. Formula perolehan: Layak Konsumsi Langsung = 3 poin/kg, Layak Konsumsi Perlu Dimasak/Diolah = 2 poin/kg, Pakan Hewan/Kompos = 1 poin/kg.',
             },
             {
-                question: 'Kapan saldo RePoin bertambah?',
-                answer: 'RePoin otomatis masuk ke saldo akun Anda sesaat setelah pihak penerima (pembeli/penerima donasi/mitra) menekan konfirmasi penerimaan barang fisik.',
+                question: 'Kapan skor RePoin bertambah?',
+                answer: 'RePoin otomatis masuk ke akun Anda sesaat setelah pihak penerima (pembeli/penerima donasi/mitra) menekan konfirmasi penerimaan barang fisik.',
             },
             {
-                question: 'Bagaimana cara menukarkan RePoin?',
-                answer: 'Ajukan penukaran melalui halaman RePoin. Setelah tiket klaim dibuat, ikuti petunjuk di tiket dan tunjukkan kode penukaran kepada admin atau mitra yang menyerahkan reward.',
+                question: 'Apa kegunaan RePoin di Replate?',
+                answer: 'RePoin berfungsi sebagai indikator kepercayaan dan kontribusi warga (tidak ditukar barang maupun uang tunai). Total RePoin, Level Komunitas, dan lencana tampil di kartu produk Marketplace serta halaman profil penjual untuk membangun kredibilitas.',
             },
         ],
     },
@@ -104,7 +104,7 @@ const faqData = [
         items: [
             {
                 question: 'Apa yang terjadi pada produk yang belum terjual?',
-                answer: 'Saat 75% durasi tayang terlewati, harga produk yang belum terjual turun 25%. Saat durasi habis, produk masuk status donasi. Jika belum diklaim dalam 24 jam, sistem mencari mitra aktif yang sesuai. Pengalihan bergantung pada ketersediaan mitra.',
+                answer: 'Saat 75% durasi tayang terlewati, harga produk jual yang belum laku turun 25%. Ketika durasi habis, produk jual atau barter langsung dialihkan ke mitra pengolah sesuai kategori dan kuota (tidak berubah menjadi donasi gratis). Khusus produk yang memang dipasang sebagai Donasi, tersedia jendela klaim tambahan sebelum dialihkan ke mitra.',
             },
             {
                 question: 'Siapa itu Mitra Pengolah dan apa tugasnya?',
@@ -121,7 +121,7 @@ const faqData = [
             },
             {
                 question: 'Bagaimana cara menjadi Penjual Olahan Terverifikasi (UMKM)?',
-                answer: 'Warga yang ingin menjual produk olahan siap santap/kemasan dapat mengajukan verifikasi di menu "Daftar Penjual Olahan" dengan melampirkan foto tempat produksi dan izin PIRT/rekomendasi desa untuk diverifikasi oleh Admin BUMDes.',
+                answer: 'Warga yang ingin menjual produk olahan pangan konsumsi manusia (seperti keripik, selai, kue, atau abon) dapat mengajukan verifikasi di menu "Daftar Penjual Olahan" dengan melampirkan foto tempat produksi dan izin PIRT/rekomendasi desa. Produk kompos atau pakan hewan tidak memerlukan verifikasi PIRT.',
             },
             {
                 question: 'Siapa yang bertanggung jawab atas kualitas makanan yang dijual?',

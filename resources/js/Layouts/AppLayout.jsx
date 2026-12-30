@@ -51,7 +51,6 @@ const NAV_ITEMS = {
         { label: 'Laporan', href: '/admin/reports', icon: Shield },
         { label: 'Partner', href: '/admin/partners', icon: Handshake },
         { label: 'Pengguna', href: '/admin/users', icon: Users },
-        { label: 'Tukar RePoin', href: '/admin/redeem', icon: Coins },
     ],
     partner: [
         { label: 'Tugas Penjemputan', href: '/partner/dashboard', icon: Truck },

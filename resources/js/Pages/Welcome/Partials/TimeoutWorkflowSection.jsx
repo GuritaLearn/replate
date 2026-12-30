@@ -13,14 +13,14 @@ export default function TimeoutWorkflowSection() {
             timeframe: '75% durasi tayang',
         },
         {
-            title: 'Produk masuk status donasi',
-            desc: 'Saat durasi tayang habis, produk yang belum terjual berpindah ke status donasi di marketplace.',
+            title: 'Produk jual/barter dialihkan ke mitra',
+            desc: 'Saat durasi tayang produk jual atau barter habis, sistem langsung menyalurkannya ke mitra pengolah sesuai kategori dan kuota agar tidak menjadi gratisan dadakan.',
             timeframe: 'Akhir durasi tayang',
         },
         {
-            title: 'Sistem mencari mitra aktif',
-            desc: 'Jika produk donasi belum diklaim dalam 24 jam, sistem mencari mitra sesuai kategori produk. Pengalihan bergantung pada ketersediaan mitra.',
-            timeframe: '24 jam setelah donasi',
+            title: 'Jendela akhir khusus mode donasi',
+            desc: 'Listing yang sejak awal dipasang sebagai Donasi mendapat jendela akhir (maksimal 2 klaim/hari per warga) sebelum dialihkan ke mitra jika tetap belum diklaim.',
+            timeframe: '2-24 jam setelah donasi',
         },
     ];
 
@@ -38,7 +38,7 @@ export default function TimeoutWorkflowSection() {
                         </h2>
 
                         <p className="text-gray-600 text-sm sm:text-base leading-relaxed mb-6">
-                            Timer mengatur perubahan status produk dari jualan ke donasi, lalu sistem dapat mencoba mengalihkannya ke mitra aktif.
+                            Timer menurunkan harga barang yang mendekati batas aman, lalu mengarahkan produk kedaluwarsa langsung ke mitra pengolah tanpa mengubah barang jualan menjadi donasi gratis.
                         </p>
 
                         <div className="p-5 sm:p-6 bg-white rounded-2xl border border-gray-200 space-y-2.5 shadow-2xs">

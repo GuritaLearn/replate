@@ -425,7 +425,60 @@ class ImpactAnalyticsService
         });
     }
 
-    private function getUserLevelTitle(float $weightKg): string
+    public function getSellerReputationMap(array $userIds): array
+    {
+        $uniqueIds = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+        if ($uniqueIds === []) {
+            return [];
+        }
+
+        $weightRows = Transaction::where('status', TransactionStatus::COMPLETED)
+            ->where(function ($q) use ($uniqueIds) {
+                $q->whereIn('buyer_id', $uniqueIds)
+                    ->orWhereIn('seller_id', $uniqueIds);
+            })
+            ->get(['buyer_id', 'seller_id', 'weight_grams']);
+
+        $weightByUser = [];
+        $soldCountByUser = [];
+        foreach ($weightRows as $row) {
+            $grams = (int) ($row->weight_grams ?? 0);
+            if ($row->buyer_id && in_array((int) $row->buyer_id, $uniqueIds, true)) {
+                $bid = (int) $row->buyer_id;
+                $weightByUser[$bid] = ($weightByUser[$bid] ?? 0) + $grams;
+            }
+            if ($row->seller_id && in_array((int) $row->seller_id, $uniqueIds, true)) {
+                $sid = (int) $row->seller_id;
+                $weightByUser[$sid] = ($weightByUser[$sid] ?? 0) + $grams;
+                $soldCountByUser[$sid] = ($soldCountByUser[$sid] ?? 0) + 1;
+            }
+        }
+
+        $reviewStats = \App\Models\Review::whereIn('reviewee_id', $uniqueIds)
+            ->selectRaw('reviewee_id, COUNT(*) as rating_count, AVG(rating) as rating_avg')
+            ->groupBy('reviewee_id')
+            ->get()
+            ->keyBy('reviewee_id');
+
+        $result = [];
+        foreach ($uniqueIds as $uid) {
+            $weightKg = round(($weightByUser[$uid] ?? 0) / 1000, 1);
+            $rev = $reviewStats->get($uid);
+            $ratingCount = $rev ? (int) $rev->rating_count : 0;
+
+            $result[$uid] = [
+                'level_title' => $this->getUserLevelTitle($weightKg),
+                'weight_saved_kg' => $weightKg,
+                'completed_tx' => $soldCountByUser[$uid] ?? 0,
+                'rating_avg' => $ratingCount > 0 ? round((float) $rev->rating_avg, 1) : 0.0,
+                'rating_count' => $ratingCount,
+            ];
+        }
+
+        return $result;
+    }
+
+    public function getUserLevelTitle(float $weightKg): string
     {
         if ($weightKg >= 50) return 'Penggerak Desa';
         if ($weightKg >= 25) return 'Pejuang Pangan';

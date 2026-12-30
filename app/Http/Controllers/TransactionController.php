@@ -29,6 +29,8 @@ use Inertia\Inertia;
 
 class TransactionController extends Controller
 {
+    public const DAILY_DONATION_CLAIM_LIMIT = 2;
+
     public function __construct(
         protected ImageService $imageService,
         protected EmailNotificationService $emailService,
@@ -402,6 +404,16 @@ class TransactionController extends Controller
         $requestQty = (int) $request->input('quantity', 1);
         if ($requestQty <= 0) {
             return back()->with('error', 'Jumlah donasi yang diambil minimal 1 ' . ($product->unit ?? 'satuan') . '.');
+        }
+
+        $todayClaimsCount = Transaction::where('buyer_id', $user->id)
+            ->where('type', TransactionType::DONATION)
+            ->where('status', '!=', TransactionStatus::CANCELLED)
+            ->whereDate('created_at', today())
+            ->count();
+
+        if ($todayClaimsCount >= self::DAILY_DONATION_CLAIM_LIMIT) {
+            return back()->with('error', 'Batas klaim donasi harian tercapai (maksimal ' . self::DAILY_DONATION_CLAIM_LIMIT . ' klaim per hari) agar pembagian pangan tetap merata.');
         }
 
         try {

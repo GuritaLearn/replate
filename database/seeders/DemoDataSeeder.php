@@ -40,7 +40,7 @@ class DemoDataSeeder extends Seeder
         );
 
         $verifiedSeller = User::create([
-            'name' => 'UMKM Berkah Kompos',
+            'name' => 'UMKM Olahan Pangan Bajulmati',
             'email' => 'seller@replate.com',
             'password' => Hash::make('password'),
             'role' => 'verified_seller',
@@ -290,27 +290,29 @@ class DemoDataSeeder extends Seeder
             ],
         ];
 
-        // Produk olahan
+        // Produk olahan pangan UMKM terverifikasi
         $olahanProducts = [
             [
-                'user' => $verifiedSeller, 'title' => 'Kompos Organik Premium',
-                'description' => 'Kompos dari sisa sayuran dan buah-buahan. Sudah difermentasi 3 minggu. Siap pakai untuk kebun dan tanaman.',
-                'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos',
-                'weight_grams' => 10000, 'quantity' => 10, 'unit' => 'kg',
-                'mode' => 'sell_and_barter', 'price' => 2500, 'barter' => 'Sisa sayuran/buah untuk bahan kompos berikutnya',
+                'user' => $verifiedSeller, 'title' => 'Keripik Pisang Kepok Organik (Kemasan)',
+                'description' => 'Keripik pisang kepok dari hasil kebun berlebih warga, diolah higienis tanpa pengawet dengan izin PIRT desa.',
+                'category' => 'olahan_umkm', 'condition' => 'layak_konsumsi',
+                'weight_grams' => 2500, 'quantity' => 10, 'unit' => 'bungkus',
+                'mode' => 'sell_and_barter', 'price' => 12000, 'barter' => 'Pisang kepok matang atau minyak goreng kemasan',
                 'pickup_type' => 'rumah', 'pickup_address' => self::DEMO_ADDRESS,
-                'pickup_notes' => 'Buka setiap hari jam 8-5, bisa antar kalau beli banyak',
-                'hours' => 168,
+                'pickup_notes' => 'Buka setiap hari jam 8-5 sore, siap ambil di rumah produksi',
+                'hours' => 336,
+                'expired_at' => now()->addDays(21),
             ],
             [
-                'user' => $verifiedSeller, 'title' => 'Pupuk Cair Organik',
-                'description' => 'Pupuk cair dari fermentasi sisa buah dan sayuran. Bagus untuk tanaman hortikultura. Sudah diuji di kebun sendiri.',
-                'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos',
-                'weight_grams' => 5000, 'quantity' => 5, 'unit' => 'liter',
-                'mode' => 'sell', 'price' => 6000, 'barter' => null,
+                'user' => $verifiedSeller, 'title' => 'Selai Pisang & Nanas Rumahan (Toples)',
+                'description' => 'Selai buah berlebih olahan dapur UMKM terverifikasi. Cocok untuk olesan roti dan isian kue, tersegel rapat.',
+                'category' => 'olahan_umkm', 'condition' => 'layak_konsumsi',
+                'weight_grams' => 2000, 'quantity' => 8, 'unit' => 'pcs',
+                'mode' => 'sell', 'price' => 15000, 'barter' => null,
                 'pickup_type' => 'drop_point', 'pickup_address' => self::DEMO_ADDRESS,
-                'pickup_notes' => 'Sudah dititipkan, bilang nama ke petugas pos',
-                'hours' => 168,
+                'pickup_notes' => 'Sudah dititipkan di Posko BUMDes, sebutkan nama ke petugas pos',
+                'hours' => 336,
+                'expired_at' => now()->addDays(28),
             ],
         ];
 
@@ -364,6 +366,7 @@ class DemoDataSeeder extends Seeder
                 'pickup_notes' => $p['pickup_notes'],
                 'timeout_at' => now()->addHours($p['hours']),
                 'timeout_stage1_at' => now()->addHours((int)($p['hours'] * 0.75)),
+                'expired_at' => $p['expired_at'] ?? null,
                 'status' => 'active',
             ]);
         }
@@ -373,12 +376,12 @@ class DemoDataSeeder extends Seeder
         // ============================================
 
         $completedData = [
-            // UMKM Berkah Kompos (Verified Seller - seller@replate.com)
-            ['buyer' => $users[2], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Kompos Organik Super', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 5000, 'qty' => 5, 'unit' => 'kg', 'price' => 3000, 'days_ago' => 20, 'rating' => 5, 'comment' => 'Kompos kualitas premium! Tanaman cabai di pekarangan rumah saya jadi subur dan berbuah lebat.'],
-            ['buyer' => $users[0], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Pupuk Kascing Organik', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 3000, 'qty' => 3, 'unit' => 'kg', 'price' => 4000, 'days_ago' => 15, 'rating' => 5, 'comment' => 'Sangat recommended, tanah jadi gembur dan tidak bau. Penjual sangat ramah dan edukatif.'],
-            ['buyer' => $users[3], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Media Tanam Siap Pakai (10kg)', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 10000, 'qty' => 1, 'unit' => 'karung', 'price' => 25000, 'days_ago' => 10, 'rating' => 4, 'comment' => 'Media tanam bagus dan subur. Karung sedikit kotor kena debu saat ambil tapi isinya top markotop.'],
-            ['buyer' => $users[7], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'POC Urin Kelinci Fermentasi (1L)', 'category' => 'sisa_organik', 'condition' => 'layak_pakan_kompos', 'weight' => 1000, 'qty' => 2, 'unit' => 'botol', 'price' => 10000, 'days_ago' => 6, 'rating' => 5, 'comment' => 'Pupuk cairnya ampuh sekali, daun tanaman jadi hijau royo-royo. Pasti repeat order!'],
-            ['buyer' => $users[8], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Bibit Cabai Rawit & Polybag Kompos', 'category' => 'sayur', 'condition' => 'layak_olah', 'weight' => 2000, 'qty' => 5, 'unit' => 'polybag', 'price' => 3000, 'days_ago' => 2, 'rating' => 5, 'comment' => 'Bibit segar dan sehat, packing aman pakai kardus. Terima kasih banyak Berkah Kompos!'],
+            // UMKM Olahan Pangan Bajulmati (Verified Seller - seller@replate.com)
+            ['buyer' => $users[2], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Keripik Pisang Kepok Manis', 'category' => 'olahan_umkm', 'condition' => 'layak_konsumsi', 'weight' => 1500, 'qty' => 5, 'unit' => 'bungkus', 'price' => 10000, 'days_ago' => 20, 'rating' => 5, 'comment' => 'Keripiknya renyah, tidak berminyak, dan kemasannya rapi tersegel. Anak-anak di rumah suka sekali.'],
+            ['buyer' => $users[0], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Selai Nanas Rumahan PIRT', 'category' => 'olahan_umkm', 'condition' => 'layak_konsumsi', 'weight' => 1200, 'qty' => 3, 'unit' => 'pcs', 'price' => 14000, 'days_ago' => 15, 'rating' => 5, 'comment' => 'Selai nanasnya wangi alami tanpa pemanis buatan. Sangat layak dicoba untuk sarapan roti.'],
+            ['buyer' => $users[3], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Abon Ayam Kampung (100g)', 'category' => 'olahan_umkm', 'condition' => 'layak_konsumsi', 'weight' => 1000, 'qty' => 2, 'unit' => 'bungkus', 'price' => 25000, 'days_ago' => 10, 'rating' => 4, 'comment' => 'Abon gurih dan kering sempurna. Pengambilan di posko juga sangat praktis.'],
+            ['buyer' => $users[7], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Dodol Pisang Tradisional', 'category' => 'olahan_umkm', 'condition' => 'layak_konsumsi', 'weight' => 1000, 'qty' => 4, 'unit' => 'bungkus', 'price' => 10000, 'days_ago' => 6, 'rating' => 5, 'comment' => 'Rasanya legit dan bersih pengemasannya. Pasti pesan lagi kalau ada produksi baru.'],
+            ['buyer' => $users[8], 'seller' => $verifiedSeller, 'type' => 'sale', 'title' => 'Bolu Pisang Kukus Rumahan', 'category' => 'olahan_umkm', 'condition' => 'layak_konsumsi', 'weight' => 1500, 'qty' => 3, 'unit' => 'kotak', 'price' => 15000, 'days_ago' => 2, 'rating' => 5, 'comment' => 'Bolunya lembut, porsi pas, dan penjual sangat responsif!'],
 
             // Warga Budiman (user@replate.com)
             ['buyer' => $users[1], 'seller' => $users[0], 'type' => 'sale', 'title' => 'Nasi Gudeg Sisa Hajatan', 'category' => 'siap_santap', 'condition' => 'layak_konsumsi', 'weight' => 3000, 'qty' => 12, 'unit' => 'porsi', 'price' => 5000, 'days_ago' => 30, 'rating' => 5, 'comment' => 'Gudegnya masih lezat dan ayamnya empuk. Porsi berlimpah, keluarga di rumah senang sekali.'],
@@ -635,14 +638,14 @@ class DemoDataSeeder extends Seeder
         // Transaksi Selesai yang Belum Diulas (untuk testing flow 'Beri Ulasan' oleh user@replate.com)
         $unreviewedProduct = Product::create([
             'user_id' => $verifiedSeller->id,
-            'title' => 'Pupuk Kascing Organik Granul (2kg)',
-            'description' => 'Produk tersalurkan ke Warga Budiman dan menunggu ulasan dari pembeli.',
+            'title' => 'Keripik Singkong Balado UMKM (500g)',
+            'description' => 'Produk olahan UMKM tersalurkan ke Warga Budiman dan menunggu ulasan dari pembeli.',
             'photo' => 'dummy/placeholder.jpg',
             'category' => 'olahan_umkm',
-            'condition' => 'layak_pakan_kompos',
-            'weight_grams' => 2000,
+            'condition' => 'layak_konsumsi',
+            'weight_grams' => 500,
             'quantity' => 1,
-            'unit' => 'karung',
+            'unit' => 'bungkus',
             'transaction_mode' => 'sell',
             'price' => 10000,
             'desa' => $verifiedSeller->desa,
@@ -651,6 +654,7 @@ class DemoDataSeeder extends Seeder
             'pickup_address' => $verifiedSeller->address,
             'timeout_at' => now()->addHours(48),
             'timeout_stage1_at' => now()->addHours(36),
+            'expired_at' => now()->addDays(20),
             'status' => 'sold',
             'created_at' => now()->subDays(1),
         ]);

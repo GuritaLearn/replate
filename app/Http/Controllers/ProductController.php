@@ -31,7 +31,7 @@ class ProductController extends Controller
     /**
      * Marketplace — tampilkan produk berbasis desa setempat (hyperlocal)
      */
-    public function index(Request $request)
+    public function index(Request $request, ImpactAnalyticsService $impactService)
     {
         $user = $request->user();
         $userVillage = $user?->desa;
@@ -95,16 +95,6 @@ class ProductController extends Controller
             $query->where('kecamatan', $currentKecamatan);
         }
 
-        // Filter berdasarkan kategori
-        if ($request->filled('category')) {
-            $query->where('category', $request->category);
-        }
-
-        // Filter berdasarkan kondisi
-        if ($request->filled('condition')) {
-            $query->where('condition', $request->condition);
-        }
-
         // Filter berdasarkan mode transaksi
         if ($request->filled('mode')) {
             $query->where('transaction_mode', $request->mode);
@@ -113,6 +103,46 @@ class ProductController extends Controller
         // Search berdasarkan judul
         if ($request->filled('search')) {
             $query->where('title', 'like', '%' . $request->search . '%');
+        }
+
+        // Hitung jumlah per scope sebelum filter scope/kategori/kondisi diterapkan
+        $scopeCounts = [
+            'konsumsi' => (clone $query)->whereIn('condition', [
+                ProductCondition::LAYAK_KONSUMSI,
+                ProductCondition::LAYAK_OLAH,
+            ])->count(),
+            'pakan_kompos' => (clone $query)->where('condition', ProductCondition::LAYAK_PAKAN_KOMPOS)->count(),
+        ];
+
+        $requestedScope = $request->input('scope');
+        if (in_array($requestedScope, ['konsumsi', 'pakan_kompos', 'all'], true)) {
+            $scope = $requestedScope;
+        } elseif (
+            $request->input('condition') === ProductCondition::LAYAK_PAKAN_KOMPOS->value
+            || $request->input('category') === ProductCategory::SISA_ORGANIK->value
+        ) {
+            $scope = 'pakan_kompos';
+        } else {
+            $scope = 'konsumsi';
+        }
+
+        if ($scope === 'pakan_kompos') {
+            $query->where('condition', ProductCondition::LAYAK_PAKAN_KOMPOS);
+        } elseif ($scope === 'konsumsi') {
+            $query->whereIn('condition', [
+                ProductCondition::LAYAK_KONSUMSI,
+                ProductCondition::LAYAK_OLAH,
+            ]);
+        }
+
+        // Filter berdasarkan kategori
+        if ($request->filled('category')) {
+            $query->where('category', $request->category);
+        }
+
+        // Filter berdasarkan kondisi
+        if ($request->filled('condition')) {
+            $query->where('condition', $request->condition);
         }
 
         // Sorting
@@ -126,9 +156,36 @@ class ProductController extends Controller
 
         $products = $query->paginate(16)->withQueryString();
 
+        $sellerIds = $products->getCollection()
+            ->pluck('user_id')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $reputationMap = $impactService->getSellerReputationMap($sellerIds);
+
+        $products->getCollection()->transform(function (Product $item) use ($reputationMap) {
+            $rep = $reputationMap[$item->user_id] ?? [
+                'level_title' => 'Warga Peduli',
+                'weight_saved_kg' => 0.0,
+                'completed_tx' => 0,
+                'rating_avg' => 0.0,
+                'rating_count' => 0,
+            ];
+            $item->setAttribute('seller_reputation', array_merge($rep, [
+                'points' => (int) ($item->user?->points ?? 0),
+            ]));
+
+            return $item;
+        });
+
+        $filters = $request->only(['category', 'condition', 'mode', 'kecamatan', 'search', 'sort', 'desa']);
+        $filters['scope'] = $scope;
+
         return Inertia::render('Marketplace/Index', [
             'products'            => $products,
-            'filters'             => $request->only(['category', 'condition', 'mode', 'kecamatan', 'search', 'sort', 'desa']),
+            'filters'             => $filters,
+            'scopeCounts'         => $scopeCounts,
             'availableKecamatan'  => $availableKecamatan,
             'availableVillages'   => $availableVillages,
             'currentVillage'      => $currentVillage,
@@ -144,7 +201,7 @@ class ProductController extends Controller
     /**
      * Detail produk
      */
-    public function show(Product $product)
+    public function show(Product $product, Request $request, ImpactAnalyticsService $impactService)
     {
         $product->load('user');
 
@@ -155,10 +212,40 @@ class ProductController extends Controller
 
         $availableQty = max(0, (int) ($product->quantity ?? 1) - $reservedQty);
 
+        $reputationMap = $impactService->getSellerReputationMap([(int) $product->user_id]);
+        $rep = $reputationMap[$product->user_id] ?? [
+            'level_title' => 'Warga Peduli',
+            'weight_saved_kg' => 0.0,
+            'completed_tx' => 0,
+            'rating_avg' => 0.0,
+            'rating_count' => 0,
+        ];
+
+        $sellerReputation = array_merge($rep, [
+            'points' => (int) ($product->user?->points ?? 0),
+        ]);
+
+        $authUser = $request->user();
+        $dailyDonationQuota = null;
+        if ($authUser) {
+            $usedToday = Transaction::where('buyer_id', $authUser->id)
+                ->where('type', \App\Enums\TransactionType::DONATION)
+                ->where('status', '!=', TransactionStatus::CANCELLED)
+                ->whereDate('created_at', today())
+                ->count();
+
+            $dailyDonationQuota = [
+                'used' => $usedToday,
+                'limit' => TransactionController::DAILY_DONATION_CLAIM_LIMIT,
+            ];
+        }
+
         return Inertia::render('Marketplace/Show', [
             'product' => $product,
             'reservedQty' => $reservedQty,
             'availableQty' => $availableQty,
+            'sellerReputation' => $sellerReputation,
+            'dailyDonationQuota' => $dailyDonationQuota,
         ]);
     }
 
@@ -483,6 +570,7 @@ class ProductController extends Controller
                 'kecamatan' => $user->kecamatan,
                 'address' => $user->address,
                 'points' => (int) ($user->points ?? 0),
+                'level_title' => $badgeData['user_stats']['level_title'] ?? 'Warga Peduli',
                 'created_at' => $user->created_at->locale('id')->translatedFormat('F Y'),
                 'is_blacklisted' => (bool) $user->is_blacklisted,
             ],

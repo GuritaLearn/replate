@@ -164,7 +164,7 @@ export default function Apply({ existing }) {
                                 Mengapa Perlu Verifikasi Penjual Olahan?
                             </p>
                             <p className="text-gray-600 leading-relaxed">
-                                Untuk menjamin keamanan pangan dan higienitas bagi warga desa, produk olahan (makanan siap saji, selai, kue, atau pupuk olahan) memerlukan izin PIRT atau surat keterangan usaha dari BUMDes / Kelurahan setempat.
+                                Untuk menjamin keamanan pangan konsumsi manusia dan higienitas bagi warga desa, produk olahan pangan UMKM (seperti keripik, selai, kue, atau abon) memerlukan izin PIRT atau surat keterangan usaha dari BUMDes / Kelurahan setempat. Bahan kompos atau pakan tidak memerlukan izin PIRT.
                             </p>
                         </div>
 

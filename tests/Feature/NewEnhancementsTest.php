@@ -184,49 +184,117 @@ class NewEnhancementsTest extends TestCase
     }
 
     /**
-     * Test User dapat menukar RePoin mandiri jika saldo mencukupi
+     * Test batas klaim donasi harian maksimal 2 klaim per pengguna per hari
      */
-    public function test_user_can_redeem_points_with_sufficient_balance(): void
+    public function test_daily_donation_claim_limit_blocks_third_claim(): void
     {
-        $user = User::factory()->create([
-            'role' => UserRole::USER,
-            'points' => 100,
-        ]);
+        $donor = User::factory()->create(['role' => UserRole::USER, 'desa' => 'Bajulmati', 'kecamatan' => 'Wongsorejo']);
+        $claimant = User::factory()->create(['role' => UserRole::USER, 'desa' => 'Bajulmati', 'kecamatan' => 'Wongsorejo']);
 
-        $response = $this->actingAs($user)->post(route('points.redeem'), [
-            'reward_id' => 'rice_25kg', // 25 poin
-        ]);
+        $products = [];
+        for ($i = 0; $i < 3; $i++) {
+            $products[] = Product::factory()->create([
+                'user_id' => $donor->id,
+                'transaction_mode' => TransactionMode::DONATE,
+                'status' => ProductStatus::ACTIVE,
+                'quantity' => 5,
+                'desa' => 'Bajulmati',
+                'kecamatan' => 'Wongsorejo',
+            ]);
+        }
 
-        $response->assertSessionHas('success');
-        $this->assertEquals(75, $user->fresh()->points);
+        $this->actingAs($claimant)->post("/products/{$products[0]->id}/claim-donation", ['quantity' => 1])
+            ->assertRedirect();
+        $this->actingAs($claimant)->post("/products/{$products[1]->id}/claim-donation", ['quantity' => 1])
+            ->assertRedirect();
 
-        $this->assertDatabaseHas('point_histories', [
-            'user_id' => $user->id,
-            'amount' => -25,
-            'balance_after' => 75,
-        ]);
+        $third = $this->actingAs($claimant)->post("/products/{$products[2]->id}/claim-donation", ['quantity' => 1]);
+        $third->assertSessionHas('error');
 
-        $this->assertDatabaseHas('notifications', [
-            'user_id' => $user->id,
-        ]);
+        $this->assertEquals(
+            2,
+            Transaction::where('buyer_id', $claimant->id)->where('type', TransactionType::DONATION)->count()
+        );
     }
 
     /**
-     * Test User ditolak menukar RePoin jika saldo tidak cukup
+     * Test pemisahan katalog marketplace (Pangan Konsumsi vs Pakan & Kompos) dan data reputasi penjual
      */
-    public function test_user_cannot_redeem_points_with_insufficient_balance(): void
+    public function test_marketplace_separates_konsumsi_and_pakan_kompos_scopes_and_includes_seller_reputation(): void
+    {
+        $seller = User::factory()->create([
+            'role' => UserRole::VERIFIED_SELLER,
+            'points' => 45,
+            'desa' => 'Bajulmati',
+            'kecamatan' => 'Wongsorejo',
+        ]);
+
+        $foodProduct = Product::factory()->create([
+            'user_id' => $seller->id,
+            'title' => 'Keripik Pisang Kepok UMKM',
+            'category' => ProductCategory::OLAHAN_UMKM,
+            'condition' => ProductCondition::LAYAK_KONSUMSI,
+            'desa' => 'Bajulmati',
+            'kecamatan' => 'Wongsorejo',
+            'status' => ProductStatus::ACTIVE,
+        ]);
+
+        $compostProduct = Product::factory()->create([
+            'user_id' => $seller->id,
+            'title' => 'Kulit Pisang Bahan Kompos',
+            'category' => ProductCategory::SISA_ORGANIK,
+            'condition' => ProductCondition::LAYAK_PAKAN_KOMPOS,
+            'desa' => 'Bajulmati',
+            'kecamatan' => 'Wongsorejo',
+            'status' => ProductStatus::ACTIVE,
+        ]);
+
+        $this->actingAs($seller)
+            ->get('/marketplace')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Marketplace/Index')
+                ->where('filters.scope', 'konsumsi')
+                ->where('scopeCounts.konsumsi', 1)
+                ->where('scopeCounts.pakan_kompos', 1)
+                ->has('products.data', 1)
+                ->where('products.data.0.id', $foodProduct->id)
+                ->where('products.data.0.seller_reputation.points', 45)
+            );
+
+        $this->actingAs($seller)
+            ->get('/marketplace?scope=pakan_kompos')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Marketplace/Index')
+                ->where('filters.scope', 'pakan_kompos')
+                ->has('products.data', 1)
+                ->where('products.data.0.id', $compostProduct->id)
+            );
+    }
+
+    /**
+     * Test halaman RePoin menampilkan reputasi tanpa endpoint penukaran sembako
+     */
+    public function test_points_page_displays_reputation_without_redeem_endpoint(): void
     {
         $user = User::factory()->create([
             'role' => UserRole::USER,
-            'points' => 10,
+            'points' => 30,
         ]);
 
-        $response = $this->actingAs($user)->post(route('points.redeem'), [
-            'reward_id' => 'rice_25kg', // 50 poin
-        ]);
+        $this->actingAs($user)
+            ->get(route('points.index'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Points/Index')
+                ->where('points', 30)
+                ->missing('rewards')
+            );
 
-        $response->assertSessionHas('error');
-        $this->assertEquals(10, $user->fresh()->points);
+        $this->actingAs($user)
+            ->post('/points/redeem', ['reward_id' => 'rice_25kg'])
+            ->assertStatus(404);
     }
 
     /**

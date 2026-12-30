@@ -13,7 +13,7 @@ enum ProductCondition: string
         return match ($this) {
             self::LAYAK_KONSUMSI => 'Layak Konsumsi Langsung',
             self::LAYAK_OLAH => 'Layak Konsumsi, Perlu Dimasak / Diolah',
-            self::LAYAK_PAKAN_KOMPOS => 'Pakan Hewan atau Kompos — Tidak untuk Manusia',
+            self::LAYAK_PAKAN_KOMPOS => 'Pakan Hewan atau Kompos (Tidak untuk Manusia)',
         };
     }
 

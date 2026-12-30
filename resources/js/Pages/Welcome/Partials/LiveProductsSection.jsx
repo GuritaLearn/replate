@@ -35,8 +35,9 @@ export default function LiveProductsSection({ products = [] }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {products.map((product) => {
                     const isDiscounted = product.status === 'timeout_stage_1';
+                    const donationHours = product.category === 'siap_santap' ? 2 : 24;
                     const timerEnd = product.status === 'timeout_stage_2' && product.timeout_at
-                        ? new Date(new Date(product.timeout_at).getTime() + 24 * 60 * 60 * 1000).toISOString()
+                        ? new Date(new Date(product.timeout_at).getTime() + donationHours * 60 * 60 * 1000).toISOString()
                         : product.timeout_at;
                     const cond = CONDITION_STYLE_MAP[product.condition] ?? { label: product.condition, style: 'text-gray-700 bg-gray-100 border-gray-200' };
 
@@ -97,8 +98,8 @@ export default function LiveProductsSection({ products = [] }) {
                                             </span>
                                         )}
                                         {product.user?.role === 'verified_seller' && (
-                                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200" title="Terverifikasi Desa">
-                                                <CheckCircle2 size={10} className="text-emerald-700" /> Mitra
+                                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200" title="Penjual Olahan Terverifikasi PIRT / Desa">
+                                                <CheckCircle2 size={10} className="text-emerald-700" /> Terverifikasi
                                             </span>
                                         )}
                                     </div>

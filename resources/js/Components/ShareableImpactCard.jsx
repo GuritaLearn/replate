@@ -21,7 +21,7 @@ Peringkat Desa: #${rank} (${levelTitle})
 ✅ Makanan Surplus Diselamatkan: ${weightKg} kg
 📉 Reduksi Jejak Karbon: ${co2Kg} kg CO2e
 🍲 Porsi Pangan Tersalurkan: ~${meals} porsi
-⭐ Saldo RePoin Aktif: ${points} Poin
+⭐ Skor RePoin Reputasi: ${points} Poin
 
 Mari bersama kurangi food waste & dukung ekonomi sirkular desa bersama Replate!`;
         navigator.clipboard.writeText(text);
@@ -171,10 +171,10 @@ Mari bersama kurangi food waste & dukung ekonomi sirkular desa bersama Replate!`
         ctx.fillText(`${points}`, 445, 550);
         ctx.fillStyle = '#374151';
         ctx.font = 'bold 15px sans-serif';
-        ctx.fillText('Saldo RePoin Warga', 445, 585);
+        ctx.fillText('Skor RePoin Warga', 445, 585);
         ctx.fillStyle = '#6b7280';
         ctx.font = '13px sans-serif';
-        ctx.fillText('Poin reward sirkular', 445, 605);
+        ctx.fillText('Skor reputasi warga', 445, 605);
 
         // Badges Title
         ctx.fillStyle = '#0f172a';
@@ -315,10 +315,10 @@ Mari bersama kurangi food waste & dukung ekonomi sirkular desa bersama Replate!`
                                 <div className="p-3.5 bg-sky-50/70 border border-sky-100/90 rounded-2xl">
                                     <div className="text-[11px] font-semibold text-sky-800 flex items-center gap-1.5">
                                         <Coins size={13} className="text-sky-600" />
-                                        Saldo RePoin
+                                        Skor RePoin
                                     </div>
                                     <div className="text-2xl font-extrabold text-sky-900 mt-1">{points}</div>
-                                    <div className="text-[10px] text-gray-500">Poin reward sirkular</div>
+                                    <div className="text-[10px] text-gray-500">Skor reputasi warga</div>
                                 </div>
                             </div>
 

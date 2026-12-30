@@ -22,6 +22,10 @@ import {
     ArrowRight,
     Building,
     Home,
+    Coins,
+    Star,
+    Utensils,
+    Sprout,
 } from 'lucide-react';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -45,6 +49,11 @@ function ProductCard({ product }) {
     const isDiscounted = product.status === 'timeout_stage_1';
     const cond = CONDITION_MAP[product.condition] ?? { label: product.condition, style: 'text-gray-700 bg-gray-100 border-gray-200' };
     const isDropPoint = product.pickup_type === 'drop_point';
+    const rep = product.seller_reputation;
+    const sellerPoints = rep?.points ?? product.user?.points ?? 0;
+    const ratingAvg = rep?.rating_avg ?? 0;
+    const ratingCount = rep?.rating_count ?? 0;
+    const levelTitle = rep?.level_title || 'Warga Peduli';
 
     return (
         <Link
@@ -129,6 +138,30 @@ function ProductCard({ product }) {
                             </span>
                         )}
                     </div>
+
+                    {/* Reputasi & RePoin Penjual */}
+                    {product.user && (
+                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-gray-100 text-[11px]">
+                            <span className="text-gray-700 font-medium truncate" title={`${product.user.name} (${levelTitle})`}>
+                                {product.user.name}
+                            </span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                                {ratingCount > 0 && (
+                                    <span className="inline-flex items-center gap-0.5 font-semibold text-gray-800" title={`${ratingAvg} dari ${ratingCount} ulasan`}>
+                                        <Star size={11} className="text-amber-500 fill-amber-400" />
+                                        {Number(ratingAvg).toFixed(1)}
+                                    </span>
+                                )}
+                                <span
+                                    className="inline-flex items-center gap-1 font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded"
+                                    title={`Reputasi: ${sellerPoints} RePoin (${levelTitle})`}
+                                >
+                                    <Coins size={10} className="text-amber-700" />
+                                    {sellerPoints} RePoin
+                                </span>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -261,6 +294,7 @@ function Pagination({ links, meta }) {
 export default function Index({
     products,
     filters,
+    scopeCounts = { konsumsi: 0, pakan_kompos: 0 },
     availableKecamatan = [],
     availableVillages = [],
     currentVillage = null,
@@ -310,10 +344,32 @@ export default function Index({
         });
     }
 
+    const currentScope = filters.scope || 'konsumsi';
+
+    function handleScopeChange(newScope) {
+        router.get('/marketplace', {
+            ...filters,
+            scope: newScope,
+            category: undefined,
+            condition: undefined,
+            page: undefined,
+        }, {
+            preserveState: true,
+            preserveScroll: true,
+        });
+    }
+
     function clearFilters() {
-        router.get('/marketplace', {}, { preserveState: true });
+        router.get('/marketplace', { scope: currentScope }, { preserveState: true });
         setSearch('');
     }
+
+    const visibleCategories = currentScope === 'pakan_kompos'
+        ? CATEGORY_OPTIONS.filter((cat) => cat.value === 'sisa_organik')
+        : CATEGORY_OPTIONS.filter((cat) => cat.value !== 'sisa_organik');
+    const visibleConditions = currentScope === 'pakan_kompos'
+        ? CONDITION_OPTIONS.filter((cond) => cond.value === 'layak_pakan_kompos')
+        : CONDITION_OPTIONS.filter((cond) => cond.value !== 'layak_pakan_kompos');
 
     const hasActiveFilters = filters.category || filters.condition || filters.mode || filters.kecamatan || filters.search || filters.sort || (filters.desa && filters.desa !== 'all');
     const totalCount = products.total ?? products.data?.length ?? 0;
@@ -367,6 +423,71 @@ export default function Index({
                             <Plus size={16} /> Pasang Pangan Berlebih
                         </Link>
                     )}
+                </div>
+
+                {/* ── Scope Tabs: Pangan Konsumsi vs Pakan & Kompos ── */}
+                <div role="tablist" aria-label="Kategori katalog marketplace" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={currentScope === 'konsumsi'}
+                        onClick={() => handleScopeChange('konsumsi')}
+                        className={`flex items-center justify-between gap-3 p-4 rounded-2xl border text-left transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                            currentScope === 'konsumsi'
+                                ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                                : 'bg-white text-gray-800 border-gray-200 hover:border-emerald-300 hover:bg-emerald-50/40'
+                        }`}
+                    >
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                currentScope === 'konsumsi' ? 'bg-white/15 text-white' : 'bg-emerald-50 text-emerald-700'
+                            }`}>
+                                <Utensils size={18} />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-sm font-bold truncate">Pangan Konsumsi Manusia</p>
+                                <p className={`text-xs truncate ${currentScope === 'konsumsi' ? 'text-emerald-100' : 'text-gray-600'}`}>
+                                    Siap makan, roti, sayur, buah &amp; olahan UMKM
+                                </p>
+                            </div>
+                        </div>
+                        <span className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ${
+                            currentScope === 'konsumsi' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-800'
+                        }`}>
+                            {scopeCounts.konsumsi ?? 0}
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={currentScope === 'pakan_kompos'}
+                        onClick={() => handleScopeChange('pakan_kompos')}
+                        className={`flex items-center justify-between gap-3 p-4 rounded-2xl border text-left transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 ${
+                            currentScope === 'pakan_kompos'
+                                ? 'bg-amber-800 text-white border-amber-800 shadow-xs'
+                                : 'bg-white text-gray-800 border-gray-200 hover:border-amber-300 hover:bg-amber-50/40'
+                        }`}
+                    >
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                currentScope === 'pakan_kompos' ? 'bg-white/15 text-white' : 'bg-amber-50 text-amber-800'
+                            }`}>
+                                <Sprout size={18} />
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-sm font-bold truncate">Pakan Ternak &amp; Bahan Kompos</p>
+                                <p className={`text-xs truncate ${currentScope === 'pakan_kompos' ? 'text-amber-100' : 'text-gray-600'}`}>
+                                    Sisa organik &amp; pakan non-konsumsi manusia
+                                </p>
+                            </div>
+                        </div>
+                        <span className={`px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ${
+                            currentScope === 'pakan_kompos' ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-800'
+                        }`}>
+                            {scopeCounts.pakan_kompos ?? 0}
+                        </span>
+                    </button>
                 </div>
 
                 {/* ── Search + Filter panel ── */}
@@ -423,7 +544,7 @@ export default function Index({
                                 <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Kategori</p>
                                 <div className="flex flex-wrap gap-2">
                                     <FilterPill active={!filters.category} color="emerald" onClick={() => handleFilter('category', '')}>Semua</FilterPill>
-                                    {CATEGORY_OPTIONS.map((cat) => (
+                                    {visibleCategories.map((cat) => (
                                         <FilterPill
                                             key={cat.value}
                                             active={filters.category === cat.value}
@@ -441,7 +562,7 @@ export default function Index({
                                 <p className="text-xs font-bold text-gray-500 uppercase tracking-wide">Kondisi</p>
                                 <div className="flex flex-wrap gap-2">
                                     <FilterPill active={!filters.condition} color="emerald" onClick={() => handleFilter('condition', '')}>Semua</FilterPill>
-                                    {CONDITION_OPTIONS.map((cond) => (
+                                    {visibleConditions.map((cond) => (
                                         <FilterPill
                                             key={cond.value}
                                             active={filters.condition === cond.value}
