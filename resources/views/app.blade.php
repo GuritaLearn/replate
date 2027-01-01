@@ -12,7 +12,7 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="Replate">
-        <link rel="apple-touch-icon" href="/image/logo(2).png">
+        <link rel="apple-touch-icon" href="/image/logofix.png">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">

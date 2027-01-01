@@ -179,7 +179,13 @@ export default function AppLayout({ children }) {
                 {/* Logo */}
                 <div className="h-16 flex items-center justify-between px-4 border-b border-gray-100 flex-shrink-0">
                     <Link href="/dashboard" className="flex items-center gap-2 overflow-hidden">
-                        <img src="/image/logo(2).png" alt="Replate" className="h-8 max-w-[150px] object-contain flex-shrink-0" />
+                        <img
+                            src="/image/logofix.png"
+                            alt="Replate"
+                            width={500}
+                            height={285}
+                            className="h-8 w-auto max-w-[150px] object-contain flex-shrink-0"
+                        />
                     </Link>
                     <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-gray-400 hover:text-gray-600">
                         <X size={20} />

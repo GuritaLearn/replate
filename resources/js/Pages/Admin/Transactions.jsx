@@ -101,7 +101,7 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
                 <div className="hidden print:block mb-5">
                     <div className="flex items-center justify-between pb-2">
                         <div className="flex items-center gap-4">
-                            <img src="/image/logo(2).png" alt="Replate Logo" className="h-12 w-auto object-contain" />
+                            <img src="/image/logofix.png" alt="Replate Logo" width={500} height={285} className="h-12 w-auto object-contain" />
                             <div>
                                 <p className="text-[10px] font-bold tracking-widest text-gray-600 uppercase">PEMERINTAH KABUPATEN BANYUWANGI</p>
                                 <h1 className="text-base font-black text-gray-950 uppercase tracking-tight">REKAP TRANSAKSI REPLATE</h1>

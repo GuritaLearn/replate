@@ -7,7 +7,7 @@ export default function OfficialInvoicePrint({ transaction, product, status, typ
             {/* Header Kop Resmi Marketplace */}
             <div className="flex items-start justify-between pb-6 border-b-2 border-gray-900">
                 <div className="flex items-center gap-3.5">
-                    <img src="/image/logo(2).png" alt="Replate" className="w-auto h-12 rounded-lg object-contain" />
+                    <img src="/image/logofix.png" alt="Replate" width={500} height={285} className="w-auto h-12 rounded-lg object-contain" />
                     <div>
                         <h1 className="text-2xl font-black tracking-tight text-emerald-900 uppercase">REPLATE INDONESIA</h1>
                         <p className="text-xs font-semibold text-gray-600">Platform Marketplace & Hub Sirkular Pangan Desa</p>

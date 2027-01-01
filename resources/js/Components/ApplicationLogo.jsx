@@ -1,13 +1,11 @@
 export default function ApplicationLogo({ className }) {
     return (
         <img
-            src="/image/logo(2).png"
+            src="/image/logofix.png"
             alt="Replate"
-            onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = '/image/logo.png';
-            }}
-            className={className || "h-12 w-auto"}
+            width={500}
+            height={285}
+            className={className || 'h-12 w-auto object-contain'}
         />
     );
 }

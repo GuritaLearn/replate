@@ -7,13 +7,11 @@ export default function GuestLayout({ children }) {
                 <div>
                     <Link href="/" className="inline-flex items-center gap-2.5">
                         <img
-                            src="/image/logo(2).png"
+                            src="/image/logofix.png"
                             alt="Replate"
-                            onError={(e) => {
-                                e.currentTarget.onerror = null;
-                                e.currentTarget.src = '/image/logo.png';
-                            }}
-                            className="h-11 w-auto object-contain rounded-lg"
+                            width={500}
+                            height={285}
+                            className="h-11 w-auto object-contain"
                         />
                     </Link>
                 </div>
@@ -34,12 +32,10 @@ export default function GuestLayout({ children }) {
                     <div className="lg:hidden flex items-center justify-between mb-8 pb-4 border-b border-gray-100">
                         <Link href="/" className="inline-flex min-h-[44px] items-center px-1">
                             <img
-                                src="/image/logo(2).png"
+                                src="/image/logofix.png"
                                 alt="Replate"
-                                onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.src = '/image/logo.png';
-                                }}
+                                width={500}
+                                height={285}
                                 className="h-9 w-auto object-contain"
                             />
                         </Link>

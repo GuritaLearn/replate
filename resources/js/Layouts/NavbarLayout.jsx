@@ -44,12 +44,10 @@ export default function NavbarLayout({ children }) {
                     <div className="flex items-center gap-6">
                         <Link href="/" className="flex items-center gap-2">
                             <img
-                                src="/image/logo(2).png"
+                                src="/image/logofix.png"
                                 alt="Replate"
-                                onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.src = '/image/logo.png';
-                                }}
+                                width={500}
+                                height={285}
                                 className="h-10 w-auto object-contain"
                             />
                         </Link>

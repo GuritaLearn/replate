@@ -6,15 +6,13 @@ export default function Footer() {
             <div className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-12 py-16">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-8 mb-10">
                     <div className="max-w-md">
-                        <Link href="/">
+                        <Link href="/" className="inline-block mb-4">
                             <img
-                                src="/image/logo(2).png"
+                                src="/image/logofix.png"
                                 alt="Replate"
-                                onError={(e) => {
-                                    e.currentTarget.onerror = null;
-                                    e.currentTarget.src = '/image/logo.png';
-                                }}
-                                className="h-10 rounded-lg object-contain mb-4"
+                                width={500}
+                                height={285}
+                                className="h-11 w-auto object-contain"
                             />
                         </Link>
                         <p className="text-sm text-gray-300 max-w-sm leading-relaxed">
