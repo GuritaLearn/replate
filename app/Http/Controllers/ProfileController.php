@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\ImageService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,11 +36,13 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(ProfileUpdateRequest $request, ImageService $imageService): RedirectResponse
     {
         $user = $request->user();
 
-        $user->fill($request->validated());
+        $validated = $request->validated();
+        unset($validated['profile_photo'], $validated['remove_profile_photo']);
+        $user->fill($validated);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -50,9 +54,26 @@ class ProfileController extends Controller
         $user->kecamatan = $request->input('kecamatan');
         $user->address = $request->input('address');
 
+        if ($request->boolean('remove_profile_photo')) {
+            if ($user->profile_photo && ! str_starts_with($user->profile_photo, 'http')) {
+                Storage::disk('public')->delete($user->profile_photo);
+            }
+            $user->profile_photo = null;
+        } elseif ($request->hasFile('profile_photo')) {
+            if ($user->profile_photo && ! str_starts_with($user->profile_photo, 'http')) {
+                Storage::disk('public')->delete($user->profile_photo);
+            }
+            $user->profile_photo = $imageService->storeOptimized(
+                $request->file('profile_photo'),
+                'profiles',
+                600,
+                82
+            );
+        }
+
         $user->save();
 
-        return Redirect::route('profile.edit');
+        return Redirect::route('profile.edit')->with('success', 'Profil dan foto berhasil diperbarui!');
     }
 
     /**

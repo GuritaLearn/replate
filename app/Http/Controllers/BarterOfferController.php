@@ -34,6 +34,11 @@ class BarterOfferController extends Controller
             return redirect()->route('partner.dashboard');
         }
 
+        $statusValue = $product->status instanceof \BackedEnum ? $product->status->value : (string) $product->status;
+        if (!in_array($statusValue, [ProductStatus::ACTIVE->value, ProductStatus::TIMEOUT_STAGE_1->value, 'active', 'timeout_stage_1'], true) || $product->isExpiredOnMarketplace()) {
+            return redirect()->route('products.show', $product->id)->with('error', 'Produk sudah tidak tersedia untuk barter.');
+        }
+
         return Inertia::render('Barter/Create', [
             'product' => $product->load('user'),
         ]);
@@ -58,6 +63,10 @@ class BarterOfferController extends Controller
         $statusValue = $product->status instanceof \BackedEnum ? $product->status->value : (string) $product->status;
         if (!in_array($statusValue, [ProductStatus::ACTIVE->value, ProductStatus::TIMEOUT_STAGE_1->value, 'active', 'timeout_stage_1'])) {
             return back()->with('error', 'Produk sudah tidak tersedia.');
+        }
+
+        if ($product->isExpiredOnMarketplace()) {
+            return back()->with('error', 'Batas waktu tayang produk telah habis.');
         }
 
         $modeValue = $product->transaction_mode instanceof \BackedEnum ? $product->transaction_mode->value : (string) $product->transaction_mode;

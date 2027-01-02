@@ -1,20 +1,21 @@
 import AppLayout from '@/Layouts/AppLayout';
 import ProductImage from '@/Components/ui/ProductImage';
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
     Receipt,
     ShoppingBasket,
     ArrowLeftRight,
     Heart,
     Handshake,
-    Package,
     Clock,
     Scale,
     Calendar,
     ChevronRight,
     CheckCircle2,
     Coins,
+    Search,
+    X,
 } from 'lucide-react';
 
 const statusConfig = {
@@ -102,8 +103,8 @@ function TransactionCard({ transaction }) {
                             </span>
                         )}
 
-                        <span className="flex items-center gap-1 text-[11px] text-gray-400">
-                            <Clock size={11} />
+                        <span className="flex items-center gap-1 text-[11px] text-gray-600">
+                            <Clock size={11} aria-hidden="true" />
                             {timeAgo(transaction.created_at)}
                         </span>
                     </div>
@@ -117,15 +118,15 @@ function TransactionCard({ transaction }) {
                                 Rp {Number(transaction.price).toLocaleString('id-ID')}
                             </p>
                             {(transaction.quantity || 1) > 1 && (
-                                <p className="text-[10px] text-gray-400">
+                                <p className="text-[10px] text-gray-600">
                                     {transaction.quantity} {product?.unit || 'satuan'} · Rp {Number(product?.discounted_price ?? product?.price ?? Math.round(transaction.price / (transaction.quantity || 1))).toLocaleString('id-ID')}/{product?.unit || 'satuan'}
                                 </p>
                             )}
                         </div>
                     ) : transaction.barter_notes ? (
-                        <p className="text-xs font-semibold text-purple-700">Barter Barang</p>
+                        <p className="text-xs font-semibold text-purple-800">Barter Barang</p>
                     ) : (
-                        <p className="text-xs font-semibold text-sky-700">Donasi Gratis</p>
+                        <p className="text-xs font-semibold text-sky-800">Donasi Gratis</p>
                     )}
 
                     <span className={`inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${status.color}`}>
@@ -134,16 +135,18 @@ function TransactionCard({ transaction }) {
                     </span>
                 </div>
 
-                <div className="text-gray-300 hidden sm:block">
-                    <ChevronRight size={16} />
+                <div className="text-gray-500 hidden sm:block">
+                    <ChevronRight size={16} aria-hidden="true" />
                 </div>
             </div>
         </Link>
     );
 }
 
-export default function Index({ transactions, currentPeriod = 'all', periodCounts = {} }) {
+export default function Index({ transactions = [], currentPeriod = 'all', periodCounts = {} }) {
     const [statusFilter, setStatusFilter] = useState('all');
+    const [typeFilter, setTypeFilter] = useState('all');
+    const [searchQuery, setSearchQuery] = useState('');
 
     const handlePeriodChange = (period) => {
         router.get('/transactions', { period }, {
@@ -152,9 +155,17 @@ export default function Index({ transactions, currentPeriod = 'all', periodCount
         });
     };
 
-    const filtered = statusFilter === 'all'
-        ? transactions
-        : transactions.filter((t) => t.status === statusFilter);
+    const filtered = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return transactions.filter((t) => {
+            if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+            if (typeFilter !== 'all' && t.type !== typeFilter) return false;
+            if (!q) return true;
+            const title = (t.product?.title || '').toLowerCase();
+            const typeLabel = (typeConfig[t.type]?.label || '').toLowerCase();
+            return title.includes(q) || typeLabel.includes(q);
+        });
+    }, [transactions, statusFilter, typeFilter, searchQuery]);
 
     const counts = {
         all: transactions.length,
@@ -208,22 +219,23 @@ export default function Index({ transactions, currentPeriod = 'all', periodCount
                             return (
                                 <button
                                     key={tab.key}
+                                    type="button"
                                     onClick={() => handlePeriodChange(tab.key)}
-                                    className={`flex flex-col items-start p-3 rounded-lg border text-left transition duration-150 ${
+                                    className={`min-h-[56px] flex flex-col items-start p-3 rounded-lg border text-left transition duration-150 cursor-pointer ${
                                         isActive
-                                            ? 'bg-green-50 border-green-600 text-green-900'
+                                            ? 'bg-emerald-50 border-emerald-700 text-emerald-950'
                                             : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300'
                                     }`}
                                 >
                                     <div className="flex items-center justify-between w-full">
                                         <span className="text-xs font-bold">{tab.label}</span>
-                                        <span className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
-                                            isActive ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-600'
+                                        <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold ${
+                                            isActive ? 'bg-emerald-700 text-white' : 'bg-gray-100 text-gray-700'
                                         }`}>
                                             {count}
                                         </span>
                                     </div>
-                                    <span className={`text-[11px] mt-0.5 ${isActive ? 'text-green-700' : 'text-gray-400'}`}>
+                                    <span className={`text-[11px] mt-0.5 ${isActive ? 'text-emerald-800 font-semibold' : 'text-gray-600'}`}>
                                         {tab.sub}
                                     </span>
                                 </button>
@@ -235,67 +247,117 @@ export default function Index({ transactions, currentPeriod = 'all', periodCount
                 {/* Period Summary Stats */}
                 <div className="grid grid-cols-3 gap-3">
                     <div className="bg-white p-3.5 rounded-xl border border-gray-200">
-                        <div className="flex items-center justify-between text-gray-400 mb-1">
+                        <div className="flex items-center justify-between text-gray-600 mb-1">
                             <span className="text-xs font-medium">Transaksi</span>
-                            <Receipt size={15} className="text-blue-500" />
+                            <Receipt size={15} className="text-blue-700" aria-hidden="true" />
                         </div>
                         <p className="text-lg font-bold text-gray-900">{transactions.length}</p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">{periodLabels[currentPeriod]}</p>
+                        <p className="text-[11px] text-gray-600 mt-0.5">{periodLabels[currentPeriod]}</p>
                     </div>
 
                     <div className="bg-white p-3.5 rounded-xl border border-gray-200">
-                        <div className="flex items-center justify-between text-gray-400 mb-1">
+                        <div className="flex items-center justify-between text-gray-600 mb-1">
                             <span className="text-xs font-medium">Selesai Berhasil</span>
-                            <CheckCircle2 size={15} className="text-green-500" />
+                            <CheckCircle2 size={15} className="text-emerald-700" aria-hidden="true" />
                         </div>
-                        <p className="text-lg font-bold text-green-700">{completedCount}</p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">Tersalurkan</p>
+                        <p className="text-lg font-bold text-emerald-800">{completedCount}</p>
+                        <p className="text-[11px] text-gray-600 mt-0.5">Tersalurkan</p>
                     </div>
 
                     <div className="bg-white p-3.5 rounded-xl border border-gray-200">
-                        <div className="flex items-center justify-between text-gray-400 mb-1">
+                        <div className="flex items-center justify-between text-gray-600 mb-1">
                             <span className="text-xs font-medium">Nilai Transaksi</span>
-                            <Coins size={15} className="text-emerald-500" />
+                            <Coins size={15} className="text-emerald-700" aria-hidden="true" />
                         </div>
                         <p className="text-lg font-bold text-gray-900 truncate">
                             Rp {totalSpent.toLocaleString('id-ID')}
                         </p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">Jual beli selesai</p>
+                        <p className="text-[11px] text-gray-600 mt-0.5">Jual beli selesai</p>
                     </div>
                 </div>
 
-                {/* Status Filter Tabs */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                    {[
-                        { key: 'all', label: 'Semua Status' },
-                        { key: 'pending', label: 'Menunggu' },
-                        { key: 'confirmed', label: 'Dikonfirmasi' },
-                        { key: 'completed', label: 'Selesai' },
-                        { key: 'cancelled', label: 'Dibatalkan' },
-                    ].map((tab) => {
-                        const isActive = statusFilter === tab.key;
-                        const count = counts[tab.key] ?? 0;
-                        return (
+                {/* Search & Type + Status Filter */}
+                <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+                    <div className="relative">
+                        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Cari nama produk transaksi..."
+                            aria-label="Cari transaksi"
+                            className="w-full min-h-[44px] pl-10 pr-10 py-2 text-xs sm:text-sm border border-gray-200 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:border-emerald-700 focus:ring-1 focus:ring-emerald-700"
+                        />
+                        {searchQuery && (
                             <button
-                                key={tab.key}
-                                onClick={() => setStatusFilter(tab.key)}
-                                className={`text-xs font-medium px-3.5 py-1.5 rounded-lg border transition whitespace-nowrap flex items-center gap-1.5 ${
-                                    isActive
-                                        ? 'bg-gray-900 text-white border-gray-900'
-                                        : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                aria-label="Hapus pencarian"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-gray-600 hover:text-gray-900 cursor-pointer"
+                            >
+                                <X size={14} aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-bold text-gray-600 mr-1">Jalur:</span>
+                        {[
+                            { key: 'all', label: 'Semua' },
+                            { key: 'sale', label: 'Jual Beli' },
+                            { key: 'barter', label: 'Barter' },
+                            { key: 'donation', label: 'Donasi' },
+                            { key: 'partner_transfer', label: 'Mitra' },
+                        ].map((t) => (
+                            <button
+                                key={t.key}
+                                type="button"
+                                onClick={() => setTypeFilter(t.key)}
+                                className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                                    typeFilter === t.key
+                                        ? 'bg-emerald-700 text-white border-emerald-700'
+                                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
                                 }`}
                             >
-                                {tab.label}
-                                {count > 0 && (
-                                    <span className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-bold ${
-                                        isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'
-                                    }`}>
-                                        {count}
-                                    </span>
-                                )}
+                                {t.label}
                             </button>
-                        );
-                    })}
+                        ))}
+                    </div>
+
+                    {/* Status Filter Tabs */}
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                        {[
+                            { key: 'all', label: 'Semua Status' },
+                            { key: 'pending', label: 'Menunggu' },
+                            { key: 'confirmed', label: 'Dikonfirmasi' },
+                            { key: 'completed', label: 'Selesai' },
+                            { key: 'cancelled', label: 'Dibatalkan' },
+                        ].map((tab) => {
+                            const isActive = statusFilter === tab.key;
+                            const count = counts[tab.key] ?? 0;
+                            return (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setStatusFilter(tab.key)}
+                                    className={`min-h-[38px] text-xs font-semibold px-3.5 py-1.5 rounded-lg border transition whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                                        isActive
+                                            ? 'bg-gray-900 text-white border-gray-900'
+                                            : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300'
+                                    }`}
+                                >
+                                    {tab.label}
+                                    {count > 0 && (
+                                        <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                            isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-700'
+                                        }`}>
+                                            {count}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
 
                 {/* Transactions list */}
@@ -306,28 +368,42 @@ export default function Index({ transactions, currentPeriod = 'all', periodCount
                         ))}
                     </div>
                 ) : (
-                    <div className="text-center py-16 bg-white rounded-xl border border-gray-200">
-                        <Receipt size={40} className="mx-auto text-gray-300 mb-3" />
-                        <p className="font-semibold text-gray-700 mb-1">
-                            {statusFilter === 'all'
-                                ? `Belum ada transaksi untuk ${periodLabels[currentPeriod].toLowerCase()}`
-                                : `Tidak ada transaksi berstatus "${statusConfig[statusFilter]?.label}"`}
+                    <div className="text-center py-16 bg-white rounded-xl border border-gray-200 px-4">
+                        <Receipt size={40} className="mx-auto text-gray-400 mb-3" aria-hidden="true" />
+                        <p className="font-semibold text-gray-800 mb-1">
+                            {transactions.length > 0
+                                ? 'Tidak ada transaksi yang cocok dengan filter ini'
+                                : `Belum ada transaksi untuk ${periodLabels[currentPeriod].toLowerCase()}`}
                         </p>
-                        <p className="text-xs text-gray-400 max-w-sm mx-auto mb-4">
-                            Ganti periode filter atau jelajahi marketplace pangan untuk mulai bertransaksi.
+                        <p className="text-xs text-gray-600 max-w-sm mx-auto mb-4">
+                            Ganti filter status, jalur, atau periode untuk melihat riwayat transaksi lainnya.
                         </p>
-                        <div className="flex items-center justify-center gap-2">
+                        <div className="flex flex-wrap items-center justify-center gap-2">
+                            {(statusFilter !== 'all' || typeFilter !== 'all' || searchQuery) && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setStatusFilter('all');
+                                        setTypeFilter('all');
+                                        setSearchQuery('');
+                                    }}
+                                    className="min-h-[40px] px-4 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-lg hover:bg-emerald-800 transition cursor-pointer"
+                                >
+                                    Reset Filter
+                                </button>
+                            )}
                             {currentPeriod !== 'all' && (
                                 <button
+                                    type="button"
                                     onClick={() => handlePeriodChange('all')}
-                                    className="px-3.5 py-1.5 bg-green-600 text-white text-xs font-semibold rounded-lg hover:bg-green-700 transition"
+                                    className="min-h-[40px] px-4 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-lg hover:bg-emerald-800 transition cursor-pointer"
                                 >
                                     Lihat Semua Riwayat
                                 </button>
                             )}
                             <Link
                                 href="/marketplace"
-                                className="px-3.5 py-1.5 bg-gray-100 text-gray-700 text-xs font-semibold rounded-lg hover:bg-gray-200 transition"
+                                className="min-h-[40px] inline-flex items-center px-4 py-2 bg-gray-100 text-gray-800 text-xs font-semibold rounded-lg hover:bg-gray-200 transition"
                             >
                                 Belanja Pangan
                             </Link>

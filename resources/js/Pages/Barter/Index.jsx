@@ -1,13 +1,14 @@
 import AppLayout from '@/Layouts/AppLayout';
 import ConfirmModal from '@/Components/ConfirmModal';
 import { Head, router, Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
     ArrowDownLeft,
     ArrowUpRight,
     Check,
     X,
     Package,
+    Search,
 } from 'lucide-react';
 
 const statusConfig = {
@@ -36,7 +37,7 @@ function IncomingCard({ offer, onAccept, onReject }) {
                     </div>
                     <div>
                         <p className="text-sm font-medium text-gray-900">{offer.offerer?.name}</p>
-                        <p className="text-xs text-gray-400">{timeAgo(offer.created_at)}</p>
+                        <p className="text-xs text-gray-600">{timeAgo(offer.created_at)}</p>
                     </div>
                 </div>
                 <span className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border ${status.color}`}>
@@ -72,11 +73,11 @@ function IncomingCard({ offer, onAccept, onReject }) {
             )}
             {offer.status === 'pending' && (
                 <div className="flex gap-2">
-                    <button onClick={() => onAccept(offer)} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700 transition">
-                        <Check size={16} /> Setujui ({offer.quantity || 1} {offer.product?.unit || 'satuan'})
+                    <button type="button" onClick={() => onAccept(offer)} className="min-h-[44px] flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-emerald-700 text-white text-sm font-semibold rounded-xl hover:bg-emerald-800 transition cursor-pointer">
+                        <Check size={16} aria-hidden="true" /> Setujui ({offer.quantity || 1} {offer.product?.unit || 'satuan'})
                     </button>
-                    <button onClick={() => onReject(offer)} className="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-red-50 text-red-600 text-sm font-medium rounded-xl hover:bg-red-100 transition">
-                        <X size={16} /> Tolak
+                    <button type="button" onClick={() => onReject(offer)} className="min-h-[44px] flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-red-50 text-red-800 border border-red-200 text-sm font-semibold rounded-xl hover:bg-red-100 transition cursor-pointer">
+                        <X size={16} aria-hidden="true" /> Tolak
                     </button>
                 </div>
             )}
@@ -123,8 +124,10 @@ function OutgoingCard({ offer }) {
     );
 }
 
-export default function Index({ incoming, outgoing }) {
+export default function Index({ incoming = [], outgoing = [] }) {
     const [tab, setTab] = useState('incoming');
+    const [statusFilter, setStatusFilter] = useState('all');
+    const [searchQuery, setSearchQuery] = useState('');
     const [confirmModal, setConfirmModal] = useState({
         show: false,
         title: '',
@@ -135,6 +138,26 @@ export default function Index({ incoming, outgoing }) {
     });
 
     const pendingCount = incoming.filter(o => o.status === 'pending').length;
+
+    const filteredIncoming = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return incoming.filter((o) => {
+            if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+            if (!q) return true;
+            const hay = [o.product?.title || '', o.offerer?.name || '', o.offer_description || ''].join(' ').toLowerCase();
+            return hay.includes(q);
+        });
+    }, [incoming, statusFilter, searchQuery]);
+
+    const filteredOutgoing = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return outgoing.filter((o) => {
+            if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+            if (!q) return true;
+            const hay = [o.product?.title || '', o.product?.user?.name || '', o.offer_description || ''].join(' ').toLowerCase();
+            return hay.includes(q);
+        });
+    }, [outgoing, statusFilter, searchQuery]);
 
     function handleAccept(offer) {
         setConfirmModal({
@@ -178,37 +201,90 @@ export default function Index({ incoming, outgoing }) {
                     <p className="text-sm text-gray-500 mt-0.5">{incoming.length} masuk · {outgoing.length} terkirim</p>
                 </div>
 
-                <div className="flex gap-1 p-1 bg-gray-100 rounded-xl mb-6">
-                    <button onClick={() => setTab('incoming')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-lg transition ${tab === 'incoming' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                        <ArrowDownLeft size={16} /> Masuk
-                        {pendingCount > 0 && <span className="w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">{pendingCount}</span>}
+                <div className="flex gap-1 p-1 bg-gray-100 rounded-xl mb-4">
+                    <button type="button" onClick={() => setTab('incoming')} className={`min-h-[44px] flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-lg transition cursor-pointer ${tab === 'incoming' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}>
+                        <ArrowDownLeft size={16} aria-hidden="true" /> Masuk
+                        {pendingCount > 0 && <span className="w-5 h-5 bg-red-700 text-white text-[10px] font-bold rounded-full flex items-center justify-center">{pendingCount}</span>}
                     </button>
-                    <button onClick={() => setTab('outgoing')} className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-lg transition ${tab === 'outgoing' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-                        <ArrowUpRight size={16} /> Terkirim
+                    <button type="button" onClick={() => setTab('outgoing')} className={`min-h-[44px] flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-semibold rounded-lg transition cursor-pointer ${tab === 'outgoing' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}>
+                        <ArrowUpRight size={16} aria-hidden="true" /> Terkirim
                     </button>
                 </div>
 
+                {/* Search & Status Filter */}
+                {(incoming.length > 0 || outgoing.length > 0) && (
+                    <div className="bg-white rounded-2xl border border-gray-200 p-4 mb-5 space-y-3">
+                        <div className="relative">
+                            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Cari produk, pengirim, atau isi tawaran barter..."
+                                aria-label="Cari tawaran barter"
+                                className="w-full min-h-[42px] pl-9 pr-9 py-2 text-xs sm:text-sm border border-gray-200 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:border-emerald-700 focus:ring-1 focus:ring-emerald-700"
+                            />
+                            {searchQuery && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery('')}
+                                    aria-label="Hapus pencarian"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] flex items-center justify-center text-gray-600 hover:text-gray-900 cursor-pointer"
+                                >
+                                    <X size={14} aria-hidden="true" />
+                                </button>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                            {[
+                                { id: 'all', label: 'Semua Status' },
+                                { id: 'pending', label: 'Menunggu' },
+                                { id: 'accepted', label: 'Disetujui' },
+                                { id: 'rejected', label: 'Ditolak' },
+                                { id: 'cancelled', label: 'Dibatalkan' },
+                            ].map((st) => (
+                                <button
+                                    key={st.id}
+                                    type="button"
+                                    onClick={() => setStatusFilter(st.id)}
+                                    className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                                        statusFilter === st.id
+                                            ? 'bg-emerald-700 text-white border-emerald-700'
+                                            : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                                    }`}
+                                >
+                                    {st.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {tab === 'incoming' && (
-                    incoming.length > 0 ? (
-                        <div className="space-y-4">{incoming.map(o => <IncomingCard key={o.id} offer={o} onAccept={handleAccept} onReject={handleReject} />)}</div>
+                    filteredIncoming.length > 0 ? (
+                        <div className="space-y-4">{filteredIncoming.map(o => <IncomingCard key={o.id} offer={o} onAccept={handleAccept} onReject={handleReject} />)}</div>
                     ) : (
-                        <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
-                            <ArrowDownLeft size={40} className="mx-auto text-gray-200 mb-3" />
-                            <p className="text-gray-500 mb-1">Belum ada tawaran masuk</p>
-                            <p className="text-sm text-gray-400">Tawaran barter untuk produk Anda akan muncul di sini</p>
+                        <div className="text-center py-16 bg-white rounded-xl border border-gray-200">
+                            <ArrowDownLeft size={40} className="mx-auto text-gray-400 mb-3" aria-hidden="true" />
+                            <p className="text-gray-700 font-semibold mb-1">
+                                {incoming.length > 0 ? 'Tidak ada tawaran masuk yang sesuai filter' : 'Belum ada tawaran masuk'}
+                            </p>
+                            <p className="text-sm text-gray-600">Tawaran barter untuk produk Anda akan muncul di sini</p>
                         </div>
                     )
                 )}
 
                 {tab === 'outgoing' && (
-                    outgoing.length > 0 ? (
-                        <div className="space-y-4">{outgoing.map(o => <OutgoingCard key={o.id} offer={o} />)}</div>
+                    filteredOutgoing.length > 0 ? (
+                        <div className="space-y-4">{filteredOutgoing.map(o => <OutgoingCard key={o.id} offer={o} />)}</div>
                     ) : (
-                        <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
-                            <ArrowUpRight size={40} className="mx-auto text-gray-200 mb-3" />
-                            <p className="text-gray-500 mb-1">Belum ada tawaran terkirim</p>
-                            <p className="text-sm text-gray-400 mb-4">Temukan produk yang menerima barter di marketplace</p>
-                            <Link href="/marketplace" className="text-sm text-green-600 hover:underline">Buka marketplace →</Link>
+                        <div className="text-center py-16 bg-white rounded-xl border border-gray-200">
+                            <ArrowUpRight size={40} className="mx-auto text-gray-400 mb-3" aria-hidden="true" />
+                            <p className="text-gray-700 font-semibold mb-1">
+                                {outgoing.length > 0 ? 'Tidak ada tawaran terkirim yang sesuai filter' : 'Belum ada tawaran terkirim'}
+                            </p>
+                            <p className="text-sm text-gray-600 mb-4">Temukan produk yang menerima barter di marketplace</p>
+                            <Link href="/marketplace" className="text-sm font-semibold text-emerald-800 hover:underline">Buka marketplace</Link>
                         </div>
                     )
                 )}

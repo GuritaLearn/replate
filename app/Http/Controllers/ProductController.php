@@ -8,6 +8,7 @@ use App\Enums\ProductCondition;
 use App\Enums\ProductStatus;
 use App\Enums\TransactionMode;
 use App\Enums\TransactionStatus;
+use App\Enums\TransactionType;
 use App\Enums\UserRole;
 use App\Models\Product;
 use App\Models\Review;
@@ -80,11 +81,7 @@ class ProductController extends Controller
         }
 
         $query = Product::with('user')
-            ->whereIn('status', [
-                ProductStatus::ACTIVE,
-                ProductStatus::TIMEOUT_STAGE_1,
-                ProductStatus::TIMEOUT_STAGE_2,
-            ]);
+            ->marketplaceAvailable();
 
         // Kunci produk ke desa setempat (kecuali 'all' atau kosong)
         if ($currentVillage && $currentVillage !== 'all') {
@@ -207,10 +204,12 @@ class ProductController extends Controller
 
         // Hitung stok yang sedang dalam proses transaksi (pending / confirmed)
         $reservedQty = (int) Transaction::where('product_id', $product->id)
+            ->where('type', '!=', TransactionType::PARTNER_TRANSFER)
             ->whereIn('status', [TransactionStatus::PENDING, TransactionStatus::CONFIRMED])
             ->sum('quantity');
 
-        $availableQty = max(0, (int) ($product->quantity ?? 1) - $reservedQty);
+        $availableQty = max(0, (int) ($product->quantity ?? 0) - $reservedQty);
+        $isExpired = $product->isExpiredOnMarketplace();
 
         $reputationMap = $impactService->getSellerReputationMap([(int) $product->user_id]);
         $rep = $reputationMap[$product->user_id] ?? [
@@ -229,7 +228,7 @@ class ProductController extends Controller
         $dailyDonationQuota = null;
         if ($authUser) {
             $usedToday = Transaction::where('buyer_id', $authUser->id)
-                ->where('type', \App\Enums\TransactionType::DONATION)
+                ->where('type', TransactionType::DONATION)
                 ->where('status', '!=', TransactionStatus::CANCELLED)
                 ->whereDate('created_at', today())
                 ->count();
@@ -244,6 +243,7 @@ class ProductController extends Controller
             'product' => $product,
             'reservedQty' => $reservedQty,
             'availableQty' => $availableQty,
+            'isExpired' => $isExpired,
             'sellerReputation' => $sellerReputation,
             'dailyDonationQuota' => $dailyDonationQuota,
         ]);
@@ -290,7 +290,9 @@ class ProductController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'required|string',
-            'photo' => 'required|image|max:2048',
+            'photo' => 'nullable|image|max:2048',
+            'photos' => 'nullable|array|max:5',
+            'photos.*' => 'image|max:2048',
             'category' => ['required', Rule::enum(ProductCategory::class)],
             'condition' => ['required', Rule::enum(ProductCondition::class)],
             'weight_grams' => 'nullable|integer|min:0',
@@ -303,7 +305,27 @@ class ProductController extends Controller
             'pickup_address' => 'nullable|string|max:500',
             'pickup_notes' => 'nullable|string|max:255',
             'pickup_type' => ['required', Rule::enum(PickupType::class)],
+            'allow_partner_transfer' => 'nullable|boolean',
         ]);
+
+        $uploadedFiles = [];
+        if ($request->hasFile('photos')) {
+            foreach ($request->file('photos') as $file) {
+                if ($file) {
+                    $uploadedFiles[] = $file;
+                }
+            }
+        }
+        if ($request->hasFile('photo')) {
+            array_unshift($uploadedFiles, $request->file('photo'));
+        }
+
+        if (empty($uploadedFiles)) {
+            return back()->withErrors(['photo' => 'Minimal 1 foto produk wajib diunggah.'])->withInput();
+        }
+        if (count($uploadedFiles) > 5) {
+            return back()->withErrors(['photos' => 'Maksimal 5 foto produk dapat diunggah.'])->withInput();
+        }
 
         // Validasi: jual harus ada harga
         if (in_array($validated['transaction_mode'], [TransactionMode::SELL->value, TransactionMode::SELL_AND_BARTER->value]) && empty($validated['price'])) {
@@ -320,8 +342,12 @@ class ProductController extends Controller
             return back()->withErrors(['condition' => $tagError])->withInput();
         }
 
-        // Upload foto teroptimasi
-        $photoPath = $this->imageService->storeOptimized($request->file('photo'), 'products');
+        // Upload multi-foto teroptimasi (maks 5 foto; foto pertama jadi cover utama)
+        $storedPhotos = [];
+        foreach ($uploadedFiles as $file) {
+            $storedPhotos[] = $this->imageService->storeOptimized($file, 'products');
+        }
+        $photoPath = $storedPhotos[0];
 
         // Hitung timeout efektif (kategori + kondisi + batas kedaluwarsa opsional)
         $expiredAt = ! empty($validated['expired_at']) ? Carbon::parse($validated['expired_at']) : null;
@@ -345,6 +371,7 @@ class ProductController extends Controller
             'title' => $validated['title'],
             'description' => $validated['description'],
             'photo' => $photoPath,
+            'photos' => $storedPhotos,
             'category' => $validated['category'],
             'condition' => $validated['condition'],
             'weight_grams' => $weightGrams,
@@ -362,6 +389,9 @@ class ProductController extends Controller
             'timeout_stage1_at' => $timeoutStage1At,
             'expired_at' => $expiredAt,
             'status' => ProductStatus::ACTIVE,
+            'allow_partner_transfer' => $request->has('allow_partner_transfer')
+                ? $request->boolean('allow_partner_transfer')
+                : true,
         ]);
 
         return redirect()->route('marketplace')->with('success', 'Produk berhasil diunggah!');
@@ -422,6 +452,11 @@ class ProductController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'required|string',
             'photo' => 'nullable|image|max:2048',
+            'photos' => 'nullable|array|max:5',
+            'photos.*' => 'image|max:2048',
+            'existing_photos' => 'nullable|array|max:5',
+            'existing_photos.*' => 'string',
+            'has_photos_payload' => 'nullable|boolean',
             'category' => ['required', Rule::enum(ProductCategory::class)],
             'condition' => ['required', Rule::enum(ProductCondition::class)],
             'weight_grams' => 'nullable|integer|min:0',
@@ -434,6 +469,7 @@ class ProductController extends Controller
             'pickup_type' => ['nullable', Rule::enum(PickupType::class)],
             'pickup_address' => 'nullable|string|max:500',
             'pickup_notes' => 'nullable|string|max:255',
+            'allow_partner_transfer' => 'nullable|boolean',
         ]);
 
         // Validasi kata larangan sesuai tag kondisi
@@ -456,6 +492,10 @@ class ProductController extends Controller
         $expiredAt = ! empty($validated['expired_at']) ? Carbon::parse($validated['expired_at']) : null;
         $validated['expired_at'] = $expiredAt;
 
+        if ($request->has('allow_partner_transfer')) {
+            $validated['allow_partner_transfer'] = $request->boolean('allow_partner_transfer');
+        }
+
         $oldCategory = $product->category instanceof ProductCategory ? $product->category->value : (string) $product->category;
         $oldCondition = $product->condition instanceof ProductCondition ? $product->condition->value : (string) $product->condition;
 
@@ -468,13 +508,59 @@ class ProductController extends Controller
             $validated['timeout_stage1_at'] = now()->addMinutes((int) round($remainingMinutes * 0.75));
         }
 
-        // Update foto jika ada yang baru
-        if ($request->hasFile('photo')) {
-            // Hapus foto lama
+        // Update foto (mendukung multi-foto maupun fallback single-photo)
+        unset($validated['photos'], $validated['existing_photos'], $validated['has_photos_payload']);
+
+        if ($request->boolean('has_photos_payload')) {
+            $currentAll = $product->all_photos;
+            $retained = array_values(array_intersect(
+                $request->input('existing_photos', []),
+                $currentAll
+            ));
+
+            $newFiles = [];
+            if ($request->hasFile('photos')) {
+                foreach ($request->file('photos') as $file) {
+                    if ($file) {
+                        $newFiles[] = $file;
+                    }
+                }
+            }
+            if ($request->hasFile('photo')) {
+                array_unshift($newFiles, $request->file('photo'));
+            }
+
+            $totalPhotos = count($retained) + count($newFiles);
+            if ($totalPhotos < 1) {
+                return back()->withErrors(['photos' => 'Minimal 1 foto produk harus tersedia.'])->withInput();
+            }
+            if ($totalPhotos > 5) {
+                return back()->withErrors(['photos' => 'Maksimal 5 foto per produk.'])->withInput();
+            }
+
+            $newStored = [];
+            foreach ($newFiles as $file) {
+                $newStored[] = $this->imageService->storeOptimized($file, 'products');
+            }
+
+            $finalPhotos = array_values(array_merge($retained, $newStored));
+            foreach (array_diff($currentAll, $retained) as $removedPath) {
+                Storage::disk('public')->delete($removedPath);
+            }
+
+            $validated['photo'] = $finalPhotos[0];
+            $validated['photos'] = $finalPhotos;
+        } elseif ($request->hasFile('photo')) {
             if ($product->photo) {
                 Storage::disk('public')->delete($product->photo);
             }
-            $validated['photo'] = $this->imageService->storeOptimized($request->file('photo'), 'products');
+            $newPhoto = $this->imageService->storeOptimized($request->file('photo'), 'products');
+            $remainingOthers = array_values(array_filter(
+                $product->all_photos,
+                fn ($p) => $p !== $product->photo
+            ));
+            $validated['photo'] = $newPhoto;
+            $validated['photos'] = array_values(array_merge([$newPhoto], $remainingOthers));
         } else {
             unset($validated['photo']);
         }
@@ -493,9 +579,9 @@ class ProductController extends Controller
             return redirect()->route('products.mine')->with('error', 'Anda tidak memiliki akses.');
         }
 
-        // Hapus foto
-        if ($product->photo) {
-            Storage::disk('public')->delete($product->photo);
+        // Hapus seluruh foto produk
+        foreach ($product->all_photos as $photoPath) {
+            Storage::disk('public')->delete($photoPath);
         }
 
         $product->delete();
@@ -509,8 +595,17 @@ class ProductController extends Controller
     public function sellerProfile(User $user, ImpactAnalyticsService $impactService)
     {
         $products = Product::where('user_id', $user->id)
-            ->whereIn('status', [ProductStatus::ACTIVE, ProductStatus::TIMEOUT_STAGE_1])
+            ->marketplaceAvailable()
             ->orderBy('created_at', 'desc')
+            ->get();
+
+        $activeIds = $products->pluck('id');
+
+        $archivedProducts = Product::where('user_id', $user->id)
+            ->whereNotIn('id', $activeIds)
+            ->where('status', '!=', ProductStatus::CANCELLED)
+            ->orderBy('updated_at', 'desc')
+            ->take(12)
             ->get();
 
         $totalSold = Transaction::where('seller_id', $user->id)
@@ -575,6 +670,7 @@ class ProductController extends Controller
                 'is_blacklisted' => (bool) $user->is_blacklisted,
             ],
             'products' => $products,
+            'archivedProducts' => $archivedProducts,
             'reviews' => $reviews,
             'ratings' => [
                 'average' => $averageRating,

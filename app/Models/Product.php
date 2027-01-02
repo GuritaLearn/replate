@@ -7,7 +7,10 @@ use App\Enums\ProductCategory;
 use App\Enums\ProductCondition;
 use App\Enums\ProductStatus;
 use App\Enums\TransactionMode;
+use App\Enums\TransactionStatus;
+use App\Enums\TransactionType;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +25,7 @@ class Product extends Model
         'title',
         'description',
         'photo',
+        'photos',
         'category',
         'condition',
         'weight_grams',
@@ -42,11 +46,17 @@ class Product extends Model
         'status',
         'timer_paused',
         'timer_paused_at',
+        'allow_partner_transfer',
+    ];
+
+    protected $appends = [
+        'all_photos',
     ];
 
     protected function casts(): array
     {
         return [
+            'photos' => 'array',
             'status' => ProductStatus::class,
             'category' => ProductCategory::class,
             'condition' => ProductCondition::class,
@@ -57,11 +67,22 @@ class Product extends Model
             'expired_at' => 'datetime',
             'timer_paused_at' => 'datetime',
             'timer_paused' => 'boolean',
+            'allow_partner_transfer' => 'boolean',
             'price' => 'integer',
             'discounted_price' => 'integer',
             'weight_grams' => 'integer',
             'quantity' => 'integer',
         ];
+    }
+
+    public function getAllPhotosAttribute(): array
+    {
+        $list = is_array($this->photos) ? $this->photos : [];
+        if ($this->photo) {
+            array_unshift($list, $this->photo);
+        }
+
+        return array_values(array_unique(array_filter($list, fn ($p) => is_string($p) && trim($p) !== '')));
     }
 
     // ==================== RELASI ====================
@@ -96,6 +117,69 @@ class Product extends Model
         }
 
         return (int) round($totalWeight * min($quantity, $stockQuantity) / $stockQuantity);
+    }
+
+    public function scopeMarketplaceAvailable(Builder $query): Builder
+    {
+        $siapSantapDonationCutoff = now()->subHours(self::donationWindowHours(ProductCategory::SIAP_SANTAP->value));
+        $defaultDonationCutoff = now()->subHours(self::donationWindowHours());
+
+        return $query
+            ->where('quantity', '>', 0)
+            ->whereRaw(
+                'quantity > COALESCE((SELECT SUM(COALESCE(quantity, 1)) FROM transactions WHERE transactions.product_id = products.id AND transactions.type != ? AND transactions.status IN (?, ?)), 0)',
+                [
+                    TransactionType::PARTNER_TRANSFER->value,
+                    TransactionStatus::PENDING->value,
+                    TransactionStatus::CONFIRMED->value,
+                ]
+            )
+            ->where(function (Builder $query) use ($siapSantapDonationCutoff, $defaultDonationCutoff) {
+                $query->where(function (Builder $query) {
+                    $query->whereIn('status', [
+                        ProductStatus::ACTIVE,
+                        ProductStatus::TIMEOUT_STAGE_1,
+                    ])->where(function (Builder $query) {
+                        $query->where('timer_paused', true)
+                            ->orWhereNull('timeout_at')
+                            ->orWhere('timeout_at', '>', now());
+                    });
+                })->orWhere(function (Builder $query) use ($siapSantapDonationCutoff, $defaultDonationCutoff) {
+                    $query->where('status', ProductStatus::TIMEOUT_STAGE_2)
+                        ->where(function (Builder $query) use ($siapSantapDonationCutoff, $defaultDonationCutoff) {
+                            $query->where('timer_paused', true)
+                                ->orWhereNull('timeout_at')
+                                ->orWhere(function (Builder $query) use ($siapSantapDonationCutoff) {
+                                    $query->where('category', ProductCategory::SIAP_SANTAP->value)
+                                        ->where('timeout_at', '>', $siapSantapDonationCutoff);
+                                })
+                                ->orWhere(function (Builder $query) use ($defaultDonationCutoff) {
+                                    $query->where('category', '!=', ProductCategory::SIAP_SANTAP->value)
+                                        ->where('timeout_at', '>', $defaultDonationCutoff);
+                                });
+                        });
+                });
+            });
+    }
+
+    public function isExpiredOnMarketplace(): bool
+    {
+        if ($this->timer_paused || $this->timeout_at === null) {
+            return false;
+        }
+
+        $statusVal = $this->status instanceof \BackedEnum ? $this->status->value : (string) $this->status;
+
+        if (in_array($statusVal, [ProductStatus::ACTIVE->value, ProductStatus::TIMEOUT_STAGE_1->value], true)) {
+            return $this->timeout_at->lte(now());
+        }
+
+        if ($statusVal === ProductStatus::TIMEOUT_STAGE_2->value) {
+            $categoryVal = $this->category instanceof \BackedEnum ? $this->category->value : (string) $this->category;
+            return $this->timeout_at->lte(now()->subHours(self::donationWindowHours($categoryVal)));
+        }
+
+        return false;
     }
 
     // ==================== HELPER ====================

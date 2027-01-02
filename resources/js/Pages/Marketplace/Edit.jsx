@@ -4,6 +4,7 @@ import { Head, useForm, Link, usePage } from '@inertiajs/react';
 import { useState, useMemo } from 'react';
 import PriceRecommendationBox from '@/Components/Marketplace/PriceRecommendationBox';
 import ProductTimeoutAndExpirySection from '@/Components/Marketplace/ProductTimeoutAndExpirySection';
+import PartnerTransferPreferenceSection from '@/Components/Marketplace/PartnerTransferPreferenceSection';
 import {
     CATEGORY_OPTIONS,
     CONDITION_OPTIONS,
@@ -63,11 +64,20 @@ export default function Edit({
     const conditionList = serverConditionOptions?.length ? serverConditionOptions : CONDITION_OPTIONS;
     const initialCategory = LEGACY_CATEGORY_MAP[product.category] ?? product.category;
 
+    const initialExistingPhotos = useMemo(() => {
+        if (Array.isArray(product.all_photos) && product.all_photos.length > 0) {
+            return product.all_photos;
+        }
+        return product.photo ? [product.photo] : [];
+    }, [product.all_photos, product.photo]);
+
     const { data, setData, post, processing, errors } = useForm({
         _method: 'PUT',
         title: product.title,
         description: product.description,
-        photo: null,
+        existing_photos: initialExistingPhotos,
+        photos: [],
+        has_photos_payload: true,
         category: initialCategory,
         condition: product.condition,
         weight_grams: product.weight_grams || '',
@@ -80,9 +90,11 @@ export default function Edit({
         pickup_type: product.pickup_type || 'rumah',
         pickup_address: product.pickup_address || '',
         pickup_notes: product.pickup_notes || '',
+        allow_partner_transfer: product.allow_partner_transfer ?? true,
     });
 
-    const [preview, setPreview] = useState(null);
+    const [newPreviews, setNewPreviews] = useState([]);
+    const [photoLimitError, setPhotoLimitError] = useState('');
     const selectedCategoryMeta = getCategoryMeta(data.category, categoryList);
     const minimumSellingWeight = (selectedCategoryMeta?.min_selling_weight_grams ?? 500).toLocaleString('id-ID');
     const sellsProduct = ['sell', 'sell_and_barter'].includes(data.transaction_mode);
@@ -111,17 +123,43 @@ export default function Edit({
         setData('category', nextCategory);
     }
 
-    function handlePhoto(e) {
-        const file = e.target.files[0];
-        if (file) {
-            setData('photo', file);
-            setPreview(URL.createObjectURL(file));
+    const totalPhotosCount = data.existing_photos.length + data.photos.length;
+
+    function handleAddPhotos(e) {
+        const picked = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (picked.length === 0) return;
+
+        const remainingSlots = 5 - totalPhotosCount;
+        if (remainingSlots <= 0) {
+            setPhotoLimitError('Maksimal 5 foto produk sudah tercapai.');
+            return;
         }
+
+        const accepted = picked.slice(0, remainingSlots);
+        if (picked.length > remainingSlots) {
+            setPhotoLimitError(`Hanya ${remainingSlots} foto tambahan yang dapat dimasukkan (maksimal 5 foto).`);
+        } else {
+            setPhotoLimitError('');
+        }
+
+        setData('photos', [...data.photos, ...accepted]);
+        setNewPreviews((prev) => [...prev, ...accepted.map((file) => URL.createObjectURL(file))]);
     }
 
-    function removePhoto() {
-        setData('photo', null);
-        setPreview(null);
+    function removeExistingPhoto(path) {
+        setPhotoLimitError('');
+        setData('existing_photos', data.existing_photos.filter((p) => p !== path));
+    }
+
+    function setMainExistingPhoto(path) {
+        setData('existing_photos', [path, ...data.existing_photos.filter((p) => p !== path)]);
+    }
+
+    function removeNewPhoto(index) {
+        setPhotoLimitError('');
+        setData('photos', data.photos.filter((_, i) => i !== index));
+        setNewPreviews((prev) => prev.filter((_, i) => i !== index));
     }
 
     function handleUseProfileAddress() {
@@ -141,7 +179,7 @@ export default function Edit({
 
     function handleSubmit(e) {
         e.preventDefault();
-        post(`/products/${product.id}`);
+        post(`/products/${product.id}`, { forceFormData: true });
     }
 
     return (
@@ -160,42 +198,82 @@ export default function Edit({
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Foto */}
-                    <div className="bg-white rounded-2xl border border-gray-100 p-5">
-                        <label className="block text-sm font-medium text-gray-900 mb-3">
-                            <span className="flex items-center gap-2"><Image size={16} className="text-gray-400" /> Ganti foto (opsional)</span>
-                        </label>
-                        {/* Current photo */}
-                        {!preview && (
-                            <div className="mb-3">
-                                <ProductImage
-                                    src={product.photo}
-                                    alt="Foto produk saat ini"
-                                    containerClassName="w-full h-48 rounded-xl overflow-hidden bg-gray-100"
-                                    aspect=""
-                                />
-                                <p className="text-xs text-gray-400 mt-1">Foto saat ini</p>
-                            </div>
-                        )}
-                        {preview ? (
-                            <div className="relative">
-                                <img src={preview} alt="Preview" className="w-full h-48 object-cover rounded-xl" />
-                                <button
-                                    type="button"
-                                    onClick={removePhoto}
-                                    className="absolute top-2 right-2 w-8 h-8 bg-black/50 text-white rounded-full flex items-center justify-center hover:bg-black/70"
-                                >
-                                    <X size={16} />
-                                </button>
-                            </div>
-                        ) : (
-                            <label className="flex flex-col items-center justify-center h-32 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-green-400 hover:bg-green-50/30 transition">
-                                <Upload size={24} className="text-gray-300 mb-1" />
-                                <p className="text-sm text-gray-500">Klik untuk upload foto baru</p>
-                                <input type="file" accept="image/*" onChange={handlePhoto} className="hidden" />
+                    {/* Galeri Foto Produk */}
+                    <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                            <label className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                                <Image size={16} className="text-emerald-700" aria-hidden="true" />
+                                Kelola foto produk (maks. 5 foto)
                             </label>
+                            <span className="text-xs font-semibold text-gray-600">
+                                {totalPhotosCount} / 5 foto
+                            </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {data.existing_photos.map((path, idx) => (
+                                <div key={path} className="relative aspect-square rounded-xl overflow-hidden border border-gray-200 bg-gray-100">
+                                    <ProductImage
+                                        src={path}
+                                        alt={`Foto produk ${idx + 1}`}
+                                        containerClassName="w-full h-full"
+                                        aspect=""
+                                    />
+                                    {idx === 0 ? (
+                                        <span className="absolute top-2 left-2 px-2 py-0.5 bg-emerald-700 text-white text-[10px] font-bold rounded-md">
+                                            Foto Utama
+                                        </span>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => setMainExistingPhoto(path)}
+                                            className="absolute bottom-2 left-2 px-2 py-1 bg-black/75 hover:bg-black text-white text-[10px] font-bold rounded-md cursor-pointer"
+                                        >
+                                            Jadikan Utama
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => removeExistingPhoto(path)}
+                                        aria-label={`Hapus foto tersimpan ${idx + 1}`}
+                                        className="absolute top-2 right-2 w-8 h-8 bg-black/70 text-white rounded-full flex items-center justify-center hover:bg-red-700 transition cursor-pointer"
+                                    >
+                                        <X size={15} aria-hidden="true" />
+                                    </button>
+                                </div>
+                            ))}
+
+                            {newPreviews.map((src, idx) => (
+                                <div key={src} className="relative aspect-square rounded-xl overflow-hidden border-2 border-emerald-300 bg-gray-50">
+                                    <img src={src} alt={`Foto baru ${idx + 1}`} className="w-full h-full object-cover" />
+                                    <span className="absolute top-2 left-2 px-2 py-0.5 bg-blue-700 text-white text-[10px] font-bold rounded-md">
+                                        Baru
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() => removeNewPhoto(idx)}
+                                        aria-label={`Hapus foto baru ${idx + 1}`}
+                                        className="absolute top-2 right-2 w-8 h-8 bg-black/70 text-white rounded-full flex items-center justify-center hover:bg-red-700 transition cursor-pointer"
+                                    >
+                                        <X size={15} aria-hidden="true" />
+                                    </button>
+                                </div>
+                            ))}
+
+                            {totalPhotosCount < 5 && (
+                                <label className="aspect-square flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-emerald-700 hover:bg-emerald-50/40 transition p-3 text-center">
+                                    <Upload size={22} className="text-gray-500 mb-1.5" aria-hidden="true" />
+                                    <span className="text-xs font-bold text-gray-700">Tambah Foto</span>
+                                    <span className="text-[11px] text-gray-600 mt-0.5">Sisa {5 - totalPhotosCount} slot</span>
+                                    <input type="file" accept="image/*" multiple onChange={handleAddPhotos} className="hidden" />
+                                </label>
+                            )}
+                        </div>
+
+                        {photoLimitError && <p className="text-amber-800 text-xs font-semibold">{photoLimitError}</p>}
+                        {(errors.photo || errors.photos || errors['photos.0']) && (
+                            <p className="text-red-700 text-xs font-medium">{errors.photo || errors.photos || errors['photos.0']}</p>
                         )}
-                        {errors.photo && <p className="text-red-500 text-sm mt-2">{errors.photo}</p>}
                     </div>
 
                     {/* Info Produk */}
@@ -535,6 +613,12 @@ export default function Edit({
                             {errors.pickup_notes && <p className="text-red-500 text-xs mt-1">{errors.pickup_notes}</p>}
                         </div>
                     </div>
+
+                    <PartnerTransferPreferenceSection
+                        value={data.allow_partner_transfer}
+                        onChange={(val) => setData('allow_partner_transfer', val)}
+                        error={errors.allow_partner_transfer}
+                    />
 
                     {/* Submit */}
                     <button

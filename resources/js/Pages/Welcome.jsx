@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import Toast from '@/Components/Toast';
 import Navbar from './Welcome/Partials/Navbar';
 import HeroSection from './Welcome/Partials/HeroSection';
 import LiveProductsSection from './Welcome/Partials/LiveProductsSection';
@@ -22,6 +23,7 @@ export default function Welcome({ auth, impact, featuredProducts = [] }) {
             <Head title="Replate: Marketplace Food Waste di Banyuwangi" />
 
             <div className="min-h-screen bg-white">
+                <Toast />
                 <Navbar auth={auth} />
                 <HeroSection />
                 <LiveProductsSection products={featuredProducts} />

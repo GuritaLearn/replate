@@ -1,15 +1,36 @@
+import { useState, useMemo } from 'react';
 import { Link } from '@inertiajs/react';
 import ProductImage from '@/Components/ui/ProductImage';
 import { formatTimeLeftShort } from '@/Utils/time';
 import { CONDITION_STYLE_MAP, getCategoryLabel } from '@/Utils/productMeta';
 import { MapPin, Clock, ArrowRight, CheckCircle2 } from 'lucide-react';
 
+const MODE_TABS = [
+    { key: 'all', label: 'Semua' },
+    { key: 'sell', label: 'Jual Terjangkau' },
+    { key: 'barter', label: 'Barter' },
+    { key: 'donate', label: 'Donasi Gratis' },
+];
+
 export default function LiveProductsSection({ products = [] }) {
+    const [selectedMode, setSelectedMode] = useState('all');
+
+    const visibleProducts = useMemo(() => {
+        if (selectedMode === 'all') return products;
+        if (selectedMode === 'sell') {
+            return products.filter((p) => p.transaction_mode === 'sell' || p.transaction_mode === 'sell_and_barter');
+        }
+        if (selectedMode === 'barter') {
+            return products.filter((p) => p.transaction_mode === 'barter' || p.transaction_mode === 'sell_and_barter');
+        }
+        return products.filter((p) => p.transaction_mode === 'donate' || p.status === 'timeout_stage_2');
+    }, [products, selectedMode]);
+
     if (!products || products.length === 0) return null;
 
     return (
         <section className="max-w-[1400px] mx-auto px-6 sm:px-8 lg:px-12 py-16 sm:py-20 border-b border-gray-200">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 sm:mb-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
                 <div>
                     <div className="mb-2">
                         <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
@@ -26,14 +47,35 @@ export default function LiveProductsSection({ products = [] }) {
 
                 <Link
                     href="/marketplace"
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-900 transition self-start sm:self-auto bg-emerald-50 hover:bg-emerald-100 px-4 py-2 rounded-xl border border-emerald-200/80"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-800 hover:text-emerald-900 transition self-start sm:self-auto bg-emerald-50 hover:bg-emerald-100 px-4 py-2 rounded-xl border border-emerald-200/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800"
                 >
-                    Lihat Semua di Marketplace <ArrowRight size={15} />
+                    Lihat Semua di Marketplace <ArrowRight size={15} aria-hidden="true" />
                 </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                {products.map((product) => {
+            {/* Instant Mode Filter */}
+            <div role="tablist" aria-label="Filter jalur pangan terbaru" className="flex flex-wrap gap-2 mb-6">
+                {MODE_TABS.map((tab) => (
+                    <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={selectedMode === tab.key}
+                        onClick={() => setSelectedMode(tab.key)}
+                        className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-800 ${
+                            selectedMode === tab.key
+                                ? 'bg-emerald-800 text-white border-emerald-800'
+                                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        }`}
+                    >
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+
+            {visibleProducts.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    {visibleProducts.map((product) => {
                     const isDiscounted = product.status === 'timeout_stage_1';
                     const donationHours = product.category === 'siap_santap' ? 2 : 24;
                     const timerEnd = product.status === 'timeout_stage_2' && product.timeout_at
@@ -117,7 +159,7 @@ export default function LiveProductsSection({ products = [] }) {
                                             <span className="text-sm font-black text-rose-700">
                                                 Rp {product.discounted_price.toLocaleString('id-ID')}
                                             </span>
-                                            <span className="text-[11px] text-gray-400 line-through">
+                                            <span className="text-[11px] text-gray-600 line-through">
                                                 Rp {product.price.toLocaleString('id-ID')}
                                             </span>
                                         </div>
@@ -131,7 +173,32 @@ export default function LiveProductsSection({ products = [] }) {
                         </Link>
                     );
                 })}
-            </div>
+                </div>
+            ) : (
+                <div className="bg-stone-50 rounded-2xl border border-stone-200 p-8 text-center space-y-2.5">
+                    <p className="text-sm font-bold text-gray-900">
+                        Tidak ada produk beranda pada kategori ini saat ini.
+                    </p>
+                    <p className="text-xs text-gray-600">
+                        Lihat daftar lengkap di halaman Marketplace atau pilih filter jalur lainnya.
+                    </p>
+                    <div className="pt-1 flex justify-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setSelectedMode('all')}
+                            className="min-h-[40px] px-3.5 py-1.5 bg-white border border-gray-300 text-gray-800 text-xs font-bold rounded-xl hover:bg-gray-50 transition"
+                        >
+                            Tampilkan Semua
+                        </button>
+                        <Link
+                            href="/marketplace"
+                            className="inline-flex min-h-[40px] items-center px-3.5 py-1.5 bg-emerald-800 text-white text-xs font-bold rounded-xl hover:bg-emerald-900 transition"
+                        >
+                            Buka Marketplace
+                        </Link>
+                    </div>
+                </div>
+            )}
         </section>
     );
 }

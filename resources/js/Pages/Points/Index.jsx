@@ -26,20 +26,20 @@ import ShareableImpactCard from '@/Components/ShareableImpactCard';
 import { usePage } from '@inertiajs/react';
 
 function getBadgeIcon(iconName, unlocked) {
-    const colorClass = unlocked ? 'text-emerald-600' : 'text-gray-400';
+    const colorClass = unlocked ? 'text-emerald-700' : 'text-gray-500';
     switch (iconName) {
         case 'leaf':
             return <Leaf className={colorClass} size={22} />;
         case 'medal_bronze':
-            return <Medal className={unlocked ? 'text-amber-700' : 'text-gray-400'} size={22} />;
+            return <Medal className={unlocked ? 'text-amber-700' : 'text-gray-500'} size={22} />;
         case 'medal_silver':
-            return <Medal className={unlocked ? 'text-slate-500' : 'text-gray-400'} size={22} />;
+            return <Medal className={unlocked ? 'text-slate-600' : 'text-gray-500'} size={22} />;
         case 'medal_gold':
-            return <Trophy className={unlocked ? 'text-amber-500' : 'text-gray-400'} size={22} />;
+            return <Trophy className={unlocked ? 'text-amber-700' : 'text-gray-500'} size={22} />;
         case 'refresh_cw':
             return <RefreshCw className={colorClass} size={22} />;
         case 'heart':
-            return <Heart className={unlocked ? 'text-rose-500' : 'text-gray-400'} size={22} />;
+            return <Heart className={unlocked ? 'text-rose-600' : 'text-gray-500'} size={22} />;
         case 'shopping_bag':
             return <ShoppingBag className={colorClass} size={22} />;
         default:
@@ -48,12 +48,12 @@ function getBadgeIcon(iconName, unlocked) {
 }
 
 const TYPE_CONFIG = {
-    earned_sell:    { label: 'Penjualan Pangan',  color: 'text-green-600 bg-green-50' },
-    earned_barter:  { label: 'Barter Selesai',    color: 'text-purple-600 bg-purple-50' },
-    earned_donate:  { label: 'Donasi Pangan',     color: 'text-blue-600 bg-blue-50' },
-    earned_partner: { label: 'Alih Fungsi Mitra', color: 'text-amber-600 bg-amber-50' },
-    earned_upload:  { label: 'Upload Produk',     color: 'text-green-600 bg-green-50' },
-    redeemed:       { label: 'Penukaran Hadiah',  color: 'text-red-600 bg-red-50' },
+    earned_sell:    { label: 'Penjualan Pangan',  color: 'text-green-700 bg-green-50' },
+    earned_barter:  { label: 'Barter Selesai',    color: 'text-purple-700 bg-purple-50' },
+    earned_donate:  { label: 'Donasi Pangan',     color: 'text-blue-700 bg-blue-50' },
+    earned_partner: { label: 'Alih Fungsi Mitra', color: 'text-amber-700 bg-amber-50' },
+    earned_upload:  { label: 'Upload Produk',     color: 'text-green-700 bg-green-50' },
+    redeemed:       { label: 'Penukaran Hadiah',  color: 'text-red-700 bg-red-50' },
 };
 
 const ROLE_LABELS = {
@@ -85,7 +85,27 @@ export default function Index({
     const currentUser = auth?.user;
 
     const [tab, setTab] = useState('points'); // 'points' | 'badges' | 'directory'
+    const [historySearch, setHistorySearch] = useState('');
+    const [historyType, setHistoryType] = useState('all');
+    const [badgeFilter, setBadgeFilter] = useState('all'); // 'all' | 'unlocked' | 'locked'
     const [searchUserQuery, setSearchUserQuery] = useState('');
+
+    const filteredHistory = useMemo(() => {
+        const q = historySearch.trim().toLowerCase();
+        return (history || []).filter((h) => {
+            if (historyType !== 'all' && h.type !== historyType) return false;
+            if (!q) return true;
+            const desc = (h.description || '').toLowerCase();
+            const label = (TYPE_CONFIG[h.type]?.label || h.type || '').toLowerCase();
+            return desc.includes(q) || label.includes(q);
+        });
+    }, [history, historySearch, historyType]);
+
+    const filteredBadges = useMemo(() => {
+        if (badgeFilter === 'unlocked') return badges.filter((b) => b.unlocked);
+        if (badgeFilter === 'locked') return badges.filter((b) => !b.unlocked);
+        return badges;
+    }, [badges, badgeFilter]);
 
     const filteredUsers = useMemo(() => {
         if (!searchUserQuery.trim()) return allUsers;
@@ -126,42 +146,48 @@ export default function Index({
                 </div>
 
                 {/* Tab Navigation */}
-                <div className="flex border-b border-gray-200 overflow-x-auto no-scrollbar gap-1">
+                <div role="tablist" aria-label="Menu RePoin" className="flex border-b border-gray-200 overflow-x-auto no-scrollbar gap-1">
                     <button
                         type="button"
+                        role="tab"
+                        aria-selected={tab === 'points'}
                         onClick={() => setTab('points')}
-                        className={`pb-3 px-3.5 text-xs font-semibold transition border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                        className={`min-h-[44px] pb-3 px-3.5 text-xs font-semibold transition border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
                             tab === 'points'
-                                ? 'border-green-600 text-green-700'
+                                ? 'border-emerald-700 text-emerald-800'
                                 : 'border-transparent text-gray-600 hover:text-gray-900'
                         }`}
                     >
-                        <Coins size={15} />
+                        <Coins size={15} aria-hidden="true" />
                         Skor &amp; Riwayat
                     </button>
                     <button
                         type="button"
+                        role="tab"
+                        aria-selected={tab === 'badges'}
                         onClick={() => setTab('badges')}
-                        className={`pb-3 px-3.5 text-xs font-semibold transition border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                        className={`min-h-[44px] pb-3 px-3.5 text-xs font-semibold transition border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
                             tab === 'badges'
-                                ? 'border-green-600 text-green-700'
+                                ? 'border-emerald-700 text-emerald-800'
                                 : 'border-transparent text-gray-600 hover:text-gray-900'
                         }`}
                     >
-                        <Award size={15} />
+                        <Award size={15} aria-hidden="true" />
                         Lencana ({totalUnlocked}/{totalBadges})
                     </button>
                     {currentUser?.role === 'admin' && (
                         <button
                             type="button"
+                            role="tab"
+                            aria-selected={tab === 'directory'}
                             onClick={() => setTab('directory')}
-                            className={`pb-3 px-3.5 text-xs font-semibold transition border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                            className={`min-h-[44px] pb-3 px-3.5 text-xs font-semibold transition border-b-2 whitespace-nowrap flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
                                 tab === 'directory'
-                                    ? 'border-green-600 text-green-700'
+                                    ? 'border-emerald-700 text-emerald-800'
                                     : 'border-transparent text-gray-600 hover:text-gray-900'
                             }`}
                         >
-                            <Users size={15} />
+                            <Users size={15} aria-hidden="true" />
                             Rekap RePoin Warga ({allUsers.length})
                         </button>
                     )}
@@ -227,24 +253,24 @@ export default function Index({
                         {/* Balance Stats & How Points Work */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Total Food Waste Dicegah</span>
-                                <p className="text-2xl font-bold text-gray-900 mt-1">{userStats?.weight_saved_kg ?? 0} <span className="text-xs font-normal text-gray-500">kg</span></p>
-                                <p className="text-[11px] text-emerald-600 font-medium mt-1 flex items-center gap-1">
-                                    <Leaf size={11} className="text-emerald-500" /> Mencegah emisi gas metana di TPA
+                                <span className="text-xs font-semibold uppercase tracking-wider text-gray-600">Total Pangan Diselamatkan</span>
+                                <p className="text-2xl font-bold text-gray-900 mt-1">{userStats?.weight_saved_kg ?? 0} <span className="text-xs font-normal text-gray-600">kg</span></p>
+                                <p className="text-[11px] text-emerald-800 font-medium mt-1 flex items-center gap-1">
+                                    <Leaf size={11} className="text-emerald-700" aria-hidden="true" /> Mencegah limbah organik ke TPA
                                 </p>
                             </div>
 
                             <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Peringkat Warga Desa</span>
+                                <span className="text-xs font-semibold uppercase tracking-wider text-gray-600">Peringkat Warga Desa</span>
                                 <p className="text-2xl font-bold text-gray-900 mt-1">#{userRank}</p>
-                                <p className="text-[11px] text-gray-500 mt-1">Level: <strong className="text-emerald-700">{userStats?.level_title || 'Pejuang Pangan'}</strong></p>
+                                <p className="text-[11px] text-gray-600 mt-1">Level: <strong className="text-emerald-800">{userStats?.level_title || 'Warga Peduli'}</strong></p>
                             </div>
 
                             <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Koleksi Lencana</span>
+                                <span className="text-xs font-semibold uppercase tracking-wider text-gray-600">Koleksi Lencana</span>
                                 <p className="text-2xl font-bold text-gray-900 mt-1">{totalUnlocked} / {totalBadges}</p>
-                                <p className="text-[11px] text-amber-600 font-medium mt-1 flex items-center gap-1">
-                                    <Award size={11} className="text-amber-500" /> Selesaikan aksi untuk klaim lencana
+                                <p className="text-[11px] text-amber-800 font-medium mt-1 flex items-center gap-1">
+                                    <Award size={11} className="text-amber-700" aria-hidden="true" /> Selesaikan transaksi untuk membuka lencana
                                 </p>
                             </div>
                         </div>
@@ -252,73 +278,116 @@ export default function Index({
                         {/* Nilai Konversi / Petunjuk Perolehan */}
                         <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-2xs">
                             <div className="flex items-center justify-between mb-3">
-                                <h2 className="text-xs font-bold uppercase tracking-wider text-gray-600">Tabel Perolehan Poin per Kilogram</h2>
+                                <h2 className="text-xs font-bold uppercase tracking-wider text-gray-700">Tabel Perolehan Poin per Kilogram</h2>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                                 <div className="p-3 bg-emerald-50/60 rounded-xl border border-emerald-100 space-y-1">
-                                    <div className="flex items-center gap-1.5 text-emerald-800 font-medium">
-                                        <Utensils size={14} className="text-emerald-600" />
+                                    <div className="flex items-center gap-1.5 text-emerald-900 font-medium">
+                                        <Utensils size={14} className="text-emerald-700" aria-hidden="true" />
                                         <span>Makanan Layak Konsumsi</span>
                                     </div>
-                                    <p className="text-base font-bold text-emerald-700">3 RePoin / kg</p>
-                                    <span className="text-[10px] text-gray-500 block">Sisa katering, hidangan warung, kue siap makan</span>
+                                    <p className="text-base font-bold text-emerald-800">3 RePoin / kg</p>
+                                    <span className="text-[10px] text-gray-600 block">Sisa katering, hidangan warung, kue siap makan</span>
                                 </div>
                                 <div className="p-3 bg-amber-50/60 rounded-xl border border-amber-100 space-y-1">
-                                    <div className="flex items-center gap-1.5 text-amber-800 font-medium">
-                                        <ChefHat size={14} className="text-amber-600" />
+                                    <div className="flex items-center gap-1.5 text-amber-900 font-medium">
+                                        <ChefHat size={14} className="text-amber-700" aria-hidden="true" />
                                         <span>Bahan Perlu Diolah</span>
                                     </div>
-                                    <p className="text-base font-bold text-amber-700">2 RePoin / kg</p>
-                                    <span className="text-[10px] text-gray-500 block">Sayuran layu, buah overripe, ampas tahu bersih</span>
+                                    <p className="text-base font-bold text-amber-800">2 RePoin / kg</p>
+                                    <span className="text-[10px] text-gray-600 block">Sayuran layu, buah terlalu matang, ampas tahu bersih</span>
                                 </div>
                                 <div className="p-3 bg-orange-50/60 rounded-xl border border-orange-100 space-y-1">
-                                    <div className="flex items-center gap-1.5 text-orange-800 font-medium">
-                                        <Recycle size={14} className="text-orange-600" />
-                                        <span>Bahan Pakan & Kompos</span>
+                                    <div className="flex items-center gap-1.5 text-orange-900 font-medium">
+                                        <Recycle size={14} className="text-orange-700" aria-hidden="true" />
+                                        <span>Bahan Pakan &amp; Kompos</span>
                                     </div>
-                                    <p className="text-base font-bold text-orange-700">1 RePoin / kg</p>
-                                    <span className="text-[10px] text-gray-500 block">Kulit buah, sisa makanan basah, sisa panen</span>
+                                    <p className="text-base font-bold text-orange-800">1 RePoin / kg</p>
+                                    <span className="text-[10px] text-gray-600 block">Kulit buah, sisa makanan basah, sisa panen</span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Riwayat Mutasi Poin */}
-                        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-2xs">
-                            <h2 className="text-sm font-bold text-gray-900 mb-3">Riwayat Transaksi Poin Anda</h2>
-                            {history && history.length > 0 ? (
+                        <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-2xs space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <h2 className="text-sm font-bold text-gray-900">Riwayat Transaksi Poin Anda</h2>
+                                {history && history.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {[
+                                            { id: 'all', label: 'Semua' },
+                                            { id: 'earned_sell', label: 'Penjualan' },
+                                            { id: 'earned_barter', label: 'Barter' },
+                                            { id: 'earned_donate', label: 'Donasi' },
+                                            { id: 'earned_partner', label: 'Mitra' },
+                                        ].map((f) => (
+                                            <button
+                                                key={f.id}
+                                                type="button"
+                                                onClick={() => setHistoryType(f.id)}
+                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${
+                                                    historyType === f.id
+                                                        ? 'bg-emerald-800 text-white border-emerald-800'
+                                                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                                                }`}
+                                            >
+                                                {f.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
+                            {history && history.length > 0 && (
+                                <div className="relative">
+                                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+                                    <input
+                                        type="text"
+                                        value={historySearch}
+                                        onChange={(e) => setHistorySearch(e.target.value)}
+                                        aria-label="Cari riwayat RePoin"
+                                        placeholder="Cari nama produk atau keterangan riwayat..."
+                                        className="w-full min-h-[40px] pl-9 pr-4 py-2 border border-gray-300 rounded-xl text-xs text-gray-900 placeholder-gray-500 focus:outline-none focus:border-emerald-700 focus:ring-1 focus:ring-emerald-700"
+                                    />
+                                </div>
+                            )}
+
+                            {filteredHistory.length > 0 ? (
                                 <div className="divide-y divide-gray-100">
-                                    {history.map((h) => {
+                                    {filteredHistory.map((h) => {
                                         const isPositive = h.amount > 0;
-                                        const typeInfo = TYPE_CONFIG[h.type] ?? { label: h.type, color: 'text-gray-600 bg-gray-50' };
+                                        const typeInfo = TYPE_CONFIG[h.type] ?? { label: h.type, color: 'text-gray-700 bg-gray-100' };
                                         return (
-                                            <div key={h.id} className="py-3 flex items-center justify-between">
-                                                <div className="flex items-center gap-3">
-                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isPositive ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
-                                                        {isPositive ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+                                            <div key={h.id} className="py-3 flex items-center justify-between gap-3">
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isPositive ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                                                        {isPositive ? <TrendingUp size={16} aria-hidden="true" /> : <TrendingDown size={16} aria-hidden="true" />}
                                                     </div>
-                                                    <div>
-                                                        <div className="flex items-center gap-2">
-                                                            <p className="text-xs font-semibold text-gray-900">{h.description || typeInfo.label}</p>
-                                                            <span className={`text-[10px] font-medium px-1.5 py-0.2 rounded ${typeInfo.color}`}>
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                            <p className="text-xs font-semibold text-gray-900 truncate">{h.description || typeInfo.label}</p>
+                                                            <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${typeInfo.color}`}>
                                                                 {typeInfo.label}
                                                             </span>
                                                         </div>
-                                                        <p className="text-[11px] text-gray-400 mt-0.5">{timeAgo(h.created_at)}</p>
+                                                        <p className="text-[11px] text-gray-600 mt-0.5">{timeAgo(h.created_at)}</p>
                                                     </div>
                                                 </div>
-                                                <div className="text-right">
-                                                    <span className={`text-sm font-bold ${isPositive ? 'text-green-600' : 'text-red-600'}`}>
+                                                <div className="text-right shrink-0">
+                                                    <span className={`text-sm font-bold ${isPositive ? 'text-emerald-800' : 'text-red-700'}`}>
                                                         {isPositive ? `+${h.amount}` : h.amount}
                                                     </span>
-                                                    <span className="text-[10px] text-gray-400 block">Poin</span>
+                                                    <span className="text-[10px] text-gray-600 block">Poin</span>
                                                 </div>
                                             </div>
                                         );
                                     })}
                                 </div>
                             ) : (
-                                <p className="text-xs text-gray-400 text-center py-6">
-                                    Belum ada riwayat perolehan poin. Mulai salurkan food waste atau lakukan transaksi pangan!
+                                <p className="text-xs text-gray-600 text-center py-6">
+                                    {history && history.length > 0
+                                        ? 'Tidak ada riwayat poin yang sesuai dengan filter.'
+                                        : 'Belum ada riwayat perolehan poin. Mulai salurkan pangan berlebih atau lakukan transaksi!'}
                                 </p>
                             )}
                         </div>
@@ -328,41 +397,73 @@ export default function Index({
                 {/* TAB 2: Lencana Prestasi */}
                 {tab === 'badges' && (
                     <div className="space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                            {badges.map((b) => (
-                                <div
-                                    key={b.id}
-                                    className={`p-4 rounded-xl border transition ${
-                                        b.unlocked
-                                            ? 'bg-white border-green-200 shadow-2xs'
-                                            : 'bg-gray-50/60 border-gray-200 opacity-70'
-                                    }`}
-                                >
-                                    <div className="flex items-start gap-3">
-                                        <div className={`w-11 h-11 rounded-xl border flex items-center justify-center flex-shrink-0 ${
-                                            b.unlocked ? 'bg-emerald-50 border-emerald-100' : 'bg-gray-100 border-gray-200'
-                                        }`}>
-                                            {getBadgeIcon(b.icon, b.unlocked)}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center justify-between gap-1">
-                                                <h3 className="text-xs font-bold text-gray-900 truncate">{b.title}</h3>
-                                                {b.unlocked ? (
-                                                    <span className="text-[10px] font-semibold text-green-700 bg-green-50 px-1.5 py-0.5 rounded border border-green-200">
-                                                        Terbuka
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-[10px] font-semibold text-gray-400 flex items-center gap-0.5">
-                                                        <Lock size={10} /> Kunci
-                                                    </span>
-                                                )}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs text-gray-600 font-medium">
+                                Menampilkan {filteredBadges.length} dari {badges.length} lencana
+                            </p>
+                            <div className="flex gap-1.5">
+                                {[
+                                    { id: 'all', label: 'Semua' },
+                                    { id: 'unlocked', label: `Terbuka (${totalUnlocked})` },
+                                    { id: 'locked', label: `Terkunci (${Math.max(0, totalBadges - totalUnlocked)})` },
+                                ].map((opt) => (
+                                    <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => setBadgeFilter(opt.id)}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                                            badgeFilter === opt.id
+                                                ? 'bg-emerald-800 text-white border-emerald-800'
+                                                : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {filteredBadges.length > 0 ? (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                                {filteredBadges.map((b) => (
+                                    <div
+                                        key={b.id}
+                                        className={`p-4 rounded-xl border transition ${
+                                            b.unlocked
+                                                ? 'bg-white border-emerald-200 shadow-2xs'
+                                                : 'bg-gray-50/80 border-gray-200'
+                                        }`}
+                                    >
+                                        <div className="flex items-start gap-3">
+                                            <div className={`w-11 h-11 rounded-xl border flex items-center justify-center flex-shrink-0 ${
+                                                b.unlocked ? 'bg-emerald-50 border-emerald-100' : 'bg-gray-100 border-gray-200'
+                                            }`}>
+                                                {getBadgeIcon(b.icon, b.unlocked)}
                                             </div>
-                                            <p className="text-xs text-gray-500 mt-1 leading-relaxed">{b.description}</p>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center justify-between gap-1">
+                                                    <h3 className="text-xs font-bold text-gray-900 truncate">{b.title}</h3>
+                                                    {b.unlocked ? (
+                                                        <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                                                            Terbuka
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-[10px] font-semibold text-gray-600 flex items-center gap-0.5">
+                                                            <Lock size={10} aria-hidden="true" /> Kunci
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-xs text-gray-600 mt-1 leading-relaxed">{b.description}</p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
-                        </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-xs text-gray-600 text-center py-8 bg-white rounded-xl border border-gray-200">
+                                Tidak ada lencana pada kategori filter ini.
+                            </p>
+                        )}
                     </div>
                 )}
 
@@ -385,7 +486,7 @@ export default function Index({
 
                             {/* Search bar */}
                             <div className="relative">
-                                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
                                 <input
                                     type="text"
                                     value={searchUserQuery}

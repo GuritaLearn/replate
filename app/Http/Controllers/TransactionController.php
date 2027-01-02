@@ -52,10 +52,14 @@ class TransactionController extends Controller
             return back()->with('error', 'Tidak bisa membeli produk sendiri.');
         }
 
-        // Produk harus masih aktif / timeout stage 1
+        // Produk harus masih aktif / timeout stage 1 dan belum melewati batas waktu
         $statusVal = $product->status instanceof \BackedEnum ? $product->status->value : (string) $product->status;
         if (!in_array($statusVal, [ProductStatus::ACTIVE->value, ProductStatus::TIMEOUT_STAGE_1->value])) {
             return back()->with('error', 'Produk sudah tidak tersedia.');
+        }
+
+        if ($product->isExpiredOnMarketplace()) {
+            return back()->with('error', 'Batas waktu tayang produk telah habis.');
         }
 
         // Produk harus mode jual
@@ -242,6 +246,33 @@ class TransactionController extends Controller
     }
 
     /**
+     * Partner menolak penjemputan beserta alasan, lalu dialihkan ke mitra lain
+     */
+    public function partnerReject(Request $request, Transaction $transaction)
+    {
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'reason.required' => 'Alasan penolakan wajib diisi.',
+            'reason.min' => 'Alasan penolakan minimal 5 karakter.',
+            'reason.max' => 'Alasan penolakan maksimal 500 karakter.',
+        ]);
+
+        $result = $this->transactionService->rejectPartnerTransfer(
+            transaction: $transaction,
+            partnerUser: $request->user(),
+            reason: $validated['reason']
+        );
+
+        return match ($result['status']) {
+            'unauthorized' => back()->with('error', 'Anda tidak memiliki akses.'),
+            'already_processed' => back()->with('error', 'Tugas penjemputan ini sudah diproses sebelumnya.'),
+            'reassigned' => back()->with('success', "Penjemputan ditolak dan dialihkan ke mitra {$result['next_partner_name']}."),
+            default => back()->with('warning', 'Penjemputan ditolak. Belum ada mitra lain dengan kuota tersedia; penjual dan admin telah diberitahu.'),
+        };
+    }
+
+    /**
      * Detail transaksi
      */
     public function show(Request $request, Transaction $transaction)
@@ -399,6 +430,10 @@ class TransactionController extends Controller
 
         if (!$isDonation && !$isTimeoutDonation) {
             return back()->with('error', 'Produk ini tidak tersedia untuk donasi.');
+        }
+
+        if ($product->isExpiredOnMarketplace()) {
+            return back()->with('error', 'Batas waktu klaim donasi produk telah habis.');
         }
 
         $requestQty = (int) $request->input('quantity', 1);

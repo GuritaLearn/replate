@@ -2,7 +2,7 @@ import NavbarLayout from '@/Layouts/NavbarLayout';
 import AppLayout from '@/Layouts/AppLayout';
 import ProductImage from '@/Components/ui/ProductImage';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { formatTimeLeftShort } from '@/Utils/time';
 import { CATEGORY_OPTIONS, CONDITION_OPTIONS, getCategoryLabel } from '@/Utils/productMeta';
 import {
@@ -174,10 +174,10 @@ function ProductCard({ product }) {
                         <span className="text-base font-bold text-purple-600">Barter</span>
                     ) : product.discounted_price ? (
                         <div className="flex items-baseline gap-2 flex-wrap">
-                            <span className="text-base font-bold text-red-600">
+                            <span className="text-base font-bold text-red-700">
                                 Rp {product.discounted_price.toLocaleString('id-ID')}
                             </span>
-                            <span className="text-xs text-gray-400 line-through">
+                            <span className="text-xs text-gray-600 line-through">
                                 Rp {product.price.toLocaleString('id-ID')}
                             </span>
                             <span className="text-xs text-gray-600 font-medium">/{product.unit || 'satuan'}</span>
@@ -200,17 +200,18 @@ function ProductCard({ product }) {
 
 function FilterPill({ active, color = 'emerald', onClick, children }) {
     const colors = {
-        emerald: active ? 'bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs' : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
-        purple:  active ? 'bg-purple-600 text-white border-purple-600 font-bold shadow-xs'  : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
-        blue:    active ? 'bg-blue-600 text-white border-blue-600 font-bold shadow-xs'      : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
+        emerald: active ? 'bg-emerald-700 text-white border-emerald-700 font-bold shadow-xs' : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
+        purple:  active ? 'bg-purple-700 text-white border-purple-700 font-bold shadow-xs'  : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
+        blue:    active ? 'bg-blue-700 text-white border-blue-700 font-bold shadow-xs'      : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
         gray:    active ? 'bg-gray-900 text-white border-gray-900 font-bold shadow-xs'      : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
-        amber:   active ? 'bg-amber-500 text-white border-amber-500 font-bold shadow-xs'    : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
-        orange:  active ? 'bg-orange-500 text-white border-orange-500 font-bold shadow-xs'  : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
+        amber:   active ? 'bg-amber-700 text-white border-amber-700 font-bold shadow-xs'    : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
+        orange:  active ? 'bg-orange-700 text-white border-orange-700 font-bold shadow-xs'  : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100',
     };
     return (
         <button
+            type="button"
             onClick={onClick}
-            className={`px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap transition ${colors[color]}`}
+            className={`min-h-[38px] px-3 py-1.5 rounded-lg border text-xs whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${colors[color]}`}
         >
             {children}
         </button>
@@ -249,7 +250,7 @@ function Pagination({ links, meta }) {
                 <button
                     disabled={!prevUrl}
                     onClick={() => go(prevUrl)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                    className="flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                 >
                     <ArrowLeft size={14} /> Sebelumnya
                 </button>
@@ -258,15 +259,15 @@ function Pagination({ links, meta }) {
                 <div className="flex items-center gap-1">
                     {pageLinks.map((link, idx) =>
                         link.label === '...' ? (
-                            <span key={`ellipsis-${idx}`} className="px-2 text-xs text-gray-400">…</span>
+                            <span key={`ellipsis-${idx}`} className="px-2 text-xs text-gray-600">…</span>
                         ) : (
                             <button
                                 key={link.label}
                                 disabled={link.active || !link.url}
                                 onClick={() => go(link.url)}
-                                className={`w-8 h-8 text-xs font-bold rounded-lg border transition ${
+                                className={`min-w-[44px] min-h-[44px] px-2 text-xs font-bold rounded-lg border transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
                                     link.active
-                                        ? 'bg-emerald-600 text-white border-emerald-600 cursor-default'
+                                        ? 'bg-emerald-700 text-white border-emerald-700 cursor-default'
                                         : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                                 }`}
                             >
@@ -280,7 +281,7 @@ function Pagination({ links, meta }) {
                 <button
                     disabled={!nextUrl}
                     onClick={() => go(nextUrl)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                    className="flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 text-xs font-semibold rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                 >
                     Berikutnya <ArrowRight size={14} />
                 </button>
@@ -305,8 +306,46 @@ export default function Index({
 }) {
     const { auth } = usePage().props;
     const [search, setSearch]           = useState(filters.search || '');
+    const [localSort, setLocalSort]     = useState(filters.sort || 'newest');
     const [filterOpen, setFilterOpen]   = useState(false);
     const isLoggedIn = !!auth?.user;
+
+    const displayedProducts = useMemo(() => {
+        const list = Array.isArray(products.data) ? [...products.data] : [];
+        const q = search.trim().toLowerCase();
+
+        const filtered = q
+            ? list.filter((p) => {
+                  const title = (p.title || '').toLowerCase();
+                  const desc = (p.description || '').toLowerCase();
+                  const desa = (p.desa || '').toLowerCase();
+                  const seller = (p.user?.name || '').toLowerCase();
+                  return title.includes(q) || desc.includes(q) || desa.includes(q) || seller.includes(q);
+              })
+            : list;
+
+        return filtered.sort((a, b) => {
+            if (localSort === 'price_low') {
+                return (a.discounted_price ?? a.price ?? 0) - (b.discounted_price ?? b.price ?? 0);
+            }
+            if (localSort === 'price_high') {
+                return (b.discounted_price ?? b.price ?? 0) - (a.discounted_price ?? a.price ?? 0);
+            }
+            if (localSort === 'timeout') {
+                const ta = a.timeout_at ? new Date(a.timeout_at).getTime() : Number.MAX_SAFE_INTEGER;
+                const tb = b.timeout_at ? new Date(b.timeout_at).getTime() : Number.MAX_SAFE_INTEGER;
+                return ta - tb;
+            }
+            return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        });
+    }, [products.data, search, localSort]);
+
+    function handleSortChange(nextSort) {
+        setLocalSort(nextSort);
+        if ((products.meta?.last_page ?? 1) > 1) {
+            handleFilter('sort', nextSort);
+        }
+    }
 
     function handleFilter(key, value) {
         router.get('/marketplace', { ...filters, [key]: value || undefined, page: undefined }, {
@@ -362,6 +401,7 @@ export default function Index({
     function clearFilters() {
         router.get('/marketplace', { scope: currentScope }, { preserveState: true });
         setSearch('');
+        setLocalSort('newest');
     }
 
     const visibleCategories = currentScope === 'pakan_kompos'
@@ -497,41 +537,56 @@ export default function Index({
                     <div className="p-4 sm:p-5 flex gap-2.5">
                         <form onSubmit={handleSearch} className="flex-1 flex gap-2.5">
                             <div className="flex-1 relative">
-                                <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                                <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
                                 <input
                                     type="text"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
+                                    aria-label="Cari produk pangan"
                                     placeholder="Cari nasi kotak, sayuran, roti, jagung..."
-                                    className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-xl text-xs sm:text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                                    className="w-full min-h-[44px] pl-10 pr-9 py-2.5 border border-gray-300 rounded-xl text-xs sm:text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:border-emerald-700 focus:ring-1 focus:ring-emerald-700"
                                 />
+                                {search && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearch('');
+                                            if (filters.search) handleFilter('search', '');
+                                        }}
+                                        aria-label="Hapus kata pencarian"
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] flex items-center justify-center text-gray-600 hover:text-gray-900 rounded-lg"
+                                    >
+                                        <X size={15} aria-hidden="true" />
+                                    </button>
+                                )}
                             </div>
                             <button
                                 type="submit"
-                                className="px-5 py-2.5 bg-emerald-600 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-emerald-700 transition"
+                                className="min-h-[44px] px-5 py-2.5 bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl hover:bg-emerald-800 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                             >
                                 Cari
                             </button>
                         </form>
 
-                        {/* Toggle filter panel (mobile) */}
+                        {/* Toggle filter panel */}
                         <button
+                            type="button"
                             onClick={() => setFilterOpen(!filterOpen)}
-                            className={`relative flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition ${
+                            className={`relative min-h-[44px] flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 ${
                                 filterOpen || activeFilterCount > 0
-                                    ? 'bg-emerald-50 border-emerald-400 text-emerald-700'
+                                    ? 'bg-emerald-50 border-emerald-400 text-emerald-800'
                                     : 'bg-gray-50 border-gray-200 text-gray-700 hover:bg-gray-100'
                             }`}
                             title="Filter"
                         >
-                            <SlidersHorizontal size={16} />
+                            <SlidersHorizontal size={16} aria-hidden="true" />
                             <span className="hidden sm:inline">Filter</span>
                             {activeFilterCount > 0 && (
-                                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 text-[10px] font-black bg-emerald-600 text-white rounded-full flex items-center justify-center">
+                                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 text-[10px] font-black bg-emerald-700 text-white rounded-full flex items-center justify-center">
                                     {activeFilterCount}
                                 </span>
                             )}
-                            {filterOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                            {filterOpen ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                         </button>
                     </div>
 
@@ -616,14 +671,14 @@ export default function Index({
                                                 <option key={kec} value={kec}>{kec}</option>
                                             ))}
                                         </select>
-                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none" aria-hidden="true" />
                                     </div>
                                 </div>
 
                                 {/* Desa dropdown (berada tepat di samping Kecamatan) */}
                                 <div className="space-y-2">
-                                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
-                                        <MapPin size={12} /> Desa / Kelurahan
+                                    <p className="text-xs font-bold text-gray-600 uppercase tracking-wide flex items-center gap-1.5">
+                                        <MapPin size={12} aria-hidden="true" /> Desa / Kelurahan
                                     </p>
                                     <div className="relative">
                                         <select
@@ -654,27 +709,27 @@ export default function Index({
                                                     </option>
                                                 ))}
                                         </select>
-                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-600 pointer-events-none" aria-hidden="true" />
                                     </div>
                                 </div>
 
                                 {/* Sort dropdown */}
                                 <div className="space-y-2">
-                                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
-                                        <ArrowUpDown size={12} /> Urutkan
+                                    <p className="text-xs font-bold text-gray-600 uppercase tracking-wide flex items-center gap-1.5">
+                                        <ArrowUpDown size={12} aria-hidden="true" /> Urutkan
                                     </p>
                                     <div className="relative">
                                         <select
-                                            value={filters.sort || 'newest'}
-                                            onChange={(e) => handleFilter('sort', e.target.value)}
+                                            value={localSort}
+                                            onChange={(e) => handleSortChange(e.target.value)}
                                             aria-label="Urutkan produk"
-                                            className="w-full appearance-none pl-3 pr-8 py-2.5 border border-gray-300 rounded-xl text-xs text-gray-800 bg-white focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 cursor-pointer"
+                                            className="w-full appearance-none pl-3 pr-8 py-2.5 border border-gray-300 rounded-xl text-xs text-gray-800 bg-white focus:outline-none focus:border-emerald-700 focus:ring-1 focus:ring-emerald-700 cursor-pointer"
                                         >
                                             {SORT_OPTIONS.map((o) => (
                                                 <option key={o.value} value={o.value}>{o.label}</option>
                                             ))}
                                         </select>
-                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                        <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" aria-hidden="true" />
                                     </div>
                                 </div>
                             </div>
@@ -722,21 +777,24 @@ export default function Index({
                                 </span>
                             )}
                             {filters.kecamatan && (
-                                <span className="inline-flex items-center gap-1 text-xs bg-blue-100 text-blue-800 font-semibold px-2.5 py-1 rounded-lg">
-                                    📍 Kec. {filters.kecamatan}
-                                    <button onClick={() => handleFilter('kecamatan', '')} aria-label="Hapus filter kecamatan" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-600 rounded"><X size={11} aria-hidden="true" /></button>
+                                <span className="inline-flex items-center gap-1 text-xs bg-blue-100 text-blue-900 font-semibold px-2.5 py-1 rounded-lg">
+                                    <MapPin size={12} aria-hidden="true" />
+                                    Kec. {filters.kecamatan}
+                                    <button type="button" onClick={() => handleFilter('kecamatan', '')} aria-label="Hapus filter kecamatan" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-blue-700 rounded"><X size={11} aria-hidden="true" /></button>
                                 </span>
                             )}
                             {filters.desa && filters.desa !== 'all' && (
-                                <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-lg">
-                                    🏡 Desa {filters.desa}
-                                    <button onClick={() => handleFilter('desa', 'all')} aria-label="Hapus filter desa" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-600 rounded"><X size={11} aria-hidden="true" /></button>
+                                <span className="inline-flex items-center gap-1 text-xs bg-emerald-100 text-emerald-900 font-semibold px-2.5 py-1 rounded-lg">
+                                    <Home size={12} aria-hidden="true" />
+                                    Desa {filters.desa}
+                                    <button type="button" onClick={() => handleFilter('desa', 'all')} aria-label="Hapus filter desa" className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-700 rounded"><X size={11} aria-hidden="true" /></button>
                                 </span>
                             )}
                             <button
+                                type="button"
                                 onClick={clearFilters}
                                 aria-label="Reset semua filter"
-                                className="ml-auto text-xs text-red-600 hover:underline font-bold flex items-center gap-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-red-500 rounded"
+                                className="ml-auto text-xs text-red-700 hover:underline font-bold flex items-center gap-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-red-600 rounded"
                             >
                                 <X size={13} aria-hidden="true" /> Reset
                             </button>
@@ -745,10 +803,10 @@ export default function Index({
                 </div>
 
                 {/* ── Products Grid ── */}
-                {products.data && products.data.length > 0 ? (
+                {displayedProducts.length > 0 ? (
                     <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-                            {products.data.map((product) => (
+                            {displayedProducts.map((product) => (
                                 <ProductCard key={product.id} product={product} />
                             ))}
                         </div>

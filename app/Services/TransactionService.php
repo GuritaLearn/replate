@@ -361,6 +361,28 @@ class TransactionService
                 return 'relisted';
             }
 
+            if ($product->allow_partner_transfer === false) {
+                $hasOtherOpenTransactions = Transaction::where('product_id', $product->id)
+                    ->where('type', '!=', TransactionType::PARTNER_TRANSFER)
+                    ->whereIn('status', [TransactionStatus::PENDING, TransactionStatus::CONFIRMED])
+                    ->exists();
+
+                if (! $hasOtherOpenTransactions) {
+                    $product->update(['status' => ProductStatus::EXPIRED]);
+                }
+
+                Notification::create([
+                    'user_id' => $lockedTx->seller_id,
+                    'title' => 'Barang Drop Point Tidak Diambil Pembeli',
+                    'message' => "Pembeli tidak mengambil \"{$product->title}\" tepat waktu dan batas tayang telah habis. Listing ditutup otomatis sesuai pilihan Anda (tidak dialihkan ke mitra).",
+                    'type' => NotificationType::TRANSACTION,
+                    'related_id' => $lockedTx->id,
+                    'related_type' => Transaction::class,
+                ]);
+
+                return 'expired_closed';
+            }
+
             $dropAddress = $product->pickup_address ?: ('Pos Drop-Off BUMDes Desa ' . ($product->desa ?: 'Replate'));
             $product->update([
                 'pickup_type' => PickupType::DROP_POINT,
@@ -439,7 +461,8 @@ class TransactionService
         string $txNotes,
         string $notifTitle,
         string $notifMessage,
-        bool $allowOverCapacityFallback = false
+        bool $allowOverCapacityFallback = false,
+        array $excludePartnerUserIds = []
     ): ?PartnerProfile {
         $partnerTypes = $product->eligiblePartnerTypes();
 
@@ -448,6 +471,7 @@ class TransactionService
 
         $partner = PartnerProfile::where('is_active', true)
             ->whereIn('partner_type', $partnerTypes)
+            ->when(! empty($excludePartnerUserIds), fn ($query) => $query->whereNotIn('user_id', $excludePartnerUserIds))
             ->whereRaw('today_received_kg + ? <= daily_capacity_kg', [$weightKg])
             ->orderBy('id')
             ->lockForUpdate()
@@ -456,6 +480,7 @@ class TransactionService
         if (! $partner && $allowOverCapacityFallback) {
             $partner = PartnerProfile::where('is_active', true)
                 ->whereIn('partner_type', $partnerTypes)
+                ->when(! empty($excludePartnerUserIds), fn ($query) => $query->whereNotIn('user_id', $excludePartnerUserIds))
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->first();
@@ -489,6 +514,130 @@ class TransactionService
         ]);
 
         return $partner->loadMissing('user');
+    }
+
+    /**
+     * Mitra menolak penugasan penjemputan beserta alasan, lalu sistem mengalihkan ke mitra lain.
+     */
+    public function rejectPartnerTransfer(Transaction $transaction, User $partnerUser, string $reason): array
+    {
+        return DB::transaction(function () use ($transaction, $partnerUser, $reason) {
+            $lockedTx = Transaction::with(['product.user'])
+                ->where('id', $transaction->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedTx->partner_id !== $partnerUser->id) {
+                return ['status' => 'unauthorized'];
+            }
+
+            if ($lockedTx->type !== TransactionType::PARTNER_TRANSFER || $lockedTx->status !== TransactionStatus::PENDING) {
+                return ['status' => 'already_processed'];
+            }
+
+            $product = Product::where('id', $lockedTx->product_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $quantity = max(1, (int) ($lockedTx->quantity ?? $product->quantity ?? 1));
+            $allocatedGrams = $lockedTx->weight_grams ?? $product->weightForQuantity($quantity);
+            $weightKg = $allocatedGrams > 0 ? (int) round($allocatedGrams / 1000) : $quantity;
+
+            $currentProfile = PartnerProfile::where('user_id', $partnerUser->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($currentProfile && $weightKg > 0) {
+                $currentProfile->update([
+                    'today_received_kg' => max(0, $currentProfile->today_received_kg - $weightKg),
+                ]);
+            }
+
+            $cleanReason = trim($reason);
+            $existingNotes = trim((string) ($lockedTx->notes ?? ''));
+            $updatedNotes = ($existingNotes !== '' ? $existingNotes . ' | ' : '')
+                . "Ditolak mitra ({$partnerUser->name}): {$cleanReason}";
+
+            $lockedTx->update([
+                'status' => TransactionStatus::CANCELLED,
+                'notes' => mb_substr($updatedNotes, 0, 1000),
+            ]);
+
+            $excludedPartnerUserIds = Transaction::where('product_id', $product->id)
+                ->where('type', TransactionType::PARTNER_TRANSFER)
+                ->where('status', TransactionStatus::CANCELLED)
+                ->whereNotNull('partner_id')
+                ->pluck('partner_id')
+                ->push($partnerUser->id)
+                ->unique()
+                ->values()
+                ->all();
+
+            $reassignedPartner = $this->assignProductToPartner(
+                product: $product,
+                quantity: $quantity,
+                txNotes: "Dialihkan ulang setelah ditolak {$partnerUser->name}. Alasan: {$cleanReason}",
+                notifTitle: 'Pengalihan Ulang Produk ({weightKg}kg)',
+                notifMessage: "\"{$product->title}\" ({$weightKg}kg) dialihkan kepada Anda setelah mitra sebelumnya tidak dapat mengambil. Mohon konfirmasi atau tolak jika berhalangan.",
+                allowOverCapacityFallback: false,
+                excludePartnerUserIds: $excludedPartnerUserIds,
+            );
+
+            if ($reassignedPartner) {
+                Notification::create([
+                    'user_id' => $product->user_id,
+                    'title' => 'Pengambilan dialihkan ke mitra lain',
+                    'message' => "Mitra {$partnerUser->name} menolak penjemputan \"{$product->title}\" (alasan: \"{$cleanReason}\"). Sistem otomatis mengalihkan ke mitra {$reassignedPartner->user->name}.",
+                    'type' => NotificationType::PARTNER_TRANSFER,
+                    'related_id' => $product->id,
+                    'related_type' => Product::class,
+                ]);
+
+                return [
+                    'status' => 'reassigned',
+                    'next_partner_name' => $reassignedPartner->user->name,
+                ];
+            }
+
+            $hasOtherPendingTransfer = Transaction::where('product_id', $product->id)
+                ->where('type', TransactionType::PARTNER_TRANSFER)
+                ->where('status', TransactionStatus::PENDING)
+                ->exists();
+
+            $hasOpenRegularTx = Transaction::where('product_id', $product->id)
+                ->where('type', '!=', TransactionType::PARTNER_TRANSFER)
+                ->whereIn('status', [TransactionStatus::PENDING, TransactionStatus::CONFIRMED])
+                ->exists();
+
+            if (! $hasOtherPendingTransfer && ! $hasOpenRegularTx) {
+                $product->update(['status' => ProductStatus::EXPIRED]);
+            }
+
+            Notification::create([
+                'user_id' => $product->user_id,
+                'title' => 'Belum ada mitra pengganti tersedia',
+                'message' => "Mitra {$partnerUser->name} menolak penjemputan \"{$product->title}\" (alasan: \"{$cleanReason}\"), dan saat ini belum ada mitra lain dengan kuota tersedia.",
+                'type' => NotificationType::PARTNER_TRANSFER,
+                'related_id' => $product->id,
+                'related_type' => Product::class,
+            ]);
+
+            $admin = User::where('role', UserRole::ADMIN)->first();
+            if ($admin && $admin->id !== $product->user_id) {
+                Notification::create([
+                    'user_id' => $admin->id,
+                    'title' => 'Penolakan mitra tanpa pengganti',
+                    'message' => "Mitra {$partnerUser->name} menolak \"{$product->title}\" (alasan: \"{$cleanReason}\"). Belum ada mitra aktif lain dengan kuota yang sesuai.",
+                    'type' => NotificationType::PARTNER_TRANSFER,
+                    'related_id' => $product->id,
+                    'related_type' => Product::class,
+                ]);
+            }
+
+            return [
+                'status' => 'no_alternative_partner',
+            ];
+        });
     }
 
     /**

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import ProductImage from '@/Components/ui/ProductImage';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -20,6 +20,7 @@ import {
     Printer,
     Coins,
     Calendar,
+    X,
 } from 'lucide-react';
 
 const statusConfig = {
@@ -91,6 +92,22 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
         setPeriodFilter('all');
         router.get('/admin/transactions');
     };
+
+    const visibleTransactions = useMemo(() => {
+        const q = search.trim().toLowerCase();
+        if (!q) return transactions;
+        return transactions.filter((t) => {
+            const hay = [
+                `#${t.id}`,
+                t.product?.title || '',
+                t.seller?.name || '',
+                t.buyer?.name || '',
+                t.partner?.name || '',
+                t.seller?.desa || '',
+            ].join(' ').toLowerCase();
+            return hay.includes(q);
+        });
+    }, [transactions, search]);
 
     return (
         <AppLayout>
@@ -176,10 +193,11 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
 
                     <div className="flex items-center gap-2">
                         <button
+                            type="button"
                             onClick={() => window.print()}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition active:scale-95"
+                            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold rounded-xl shadow-xs transition cursor-pointer"
                         >
-                            <Printer size={16} />
+                            <Printer size={16} aria-hidden="true" />
                             Cetak Laporan Rekap
                         </button>
                     </div>
@@ -222,12 +240,12 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
                                     <div className="flex items-center justify-between w-full">
                                         <span className="text-xs sm:text-sm font-bold">{tab.label}</span>
                                         <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
-                                            isActive ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-700'
+                                            isActive ? 'bg-emerald-700 text-white' : 'bg-gray-100 text-gray-700'
                                         }`}>
                                             {count}
                                         </span>
                                     </div>
-                                    <span className={`text-xs mt-1 ${isActive ? 'text-emerald-800 font-semibold' : 'text-gray-500'}`}>
+                                    <span className={`text-xs mt-1 ${isActive ? 'text-emerald-900 font-semibold' : 'text-gray-600'}`}>
                                         {tab.sub}
                                     </span>
                                 </button>
@@ -298,17 +316,31 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-3.5">
                         {/* Search Input */}
                         <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md">
-                            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" />
+                            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
                             <input
                                 type="text"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Cari ID transaksi, nama warga, atau produk..."
-                                className="w-full pl-10 pr-24 py-2.5 text-xs sm:text-sm bg-gray-50 hover:bg-gray-100/80 focus:bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-600 focus:ring-0 transition text-gray-900 placeholder-gray-500"
+                                aria-label="Cari transaksi"
+                                className="w-full min-h-[44px] pl-10 pr-28 py-2.5 text-xs sm:text-sm bg-gray-50 hover:bg-gray-100/80 focus:bg-white border border-gray-300 rounded-xl focus:outline-none focus:border-emerald-700 focus:ring-0 transition text-gray-900 placeholder-gray-500"
                             />
+                            {search && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSearch('');
+                                        if (filters.search) handleFilterChange(undefined, undefined, undefined, '');
+                                    }}
+                                    aria-label="Hapus kata pencarian"
+                                    className="absolute right-16 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] flex items-center justify-center text-gray-600 hover:text-gray-900 cursor-pointer"
+                                >
+                                    <X size={14} aria-hidden="true" />
+                                </button>
+                            )}
                             <button
                                 type="submit"
-                                className="absolute right-2 top-1/2 -translate-y-1/2 px-3.5 py-1.5 bg-emerald-600 text-white text-xs font-bold rounded-lg hover:bg-emerald-700 transition"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 px-3.5 py-1.5 bg-emerald-700 text-white text-xs font-bold rounded-lg hover:bg-emerald-800 transition cursor-pointer"
                             >
                                 Cari
                             </button>
@@ -345,9 +377,9 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
                                             setStatusFilter(tab.key);
                                             handleFilterChange(undefined, tab.key, undefined, undefined);
                                         }}
-                                        className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap ${
+                                        className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap cursor-pointer ${
                                             isActive
-                                                ? 'bg-emerald-600 text-white shadow-xs'
+                                                ? 'bg-emerald-700 text-white shadow-xs'
                                                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                         }`}
                                     >
@@ -406,8 +438,8 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100 text-xs sm:text-sm text-gray-700 print:divide-gray-400">
-                                {transactions && transactions.length > 0 ? (
-                                    transactions.map((t, index) => {
+                                {visibleTransactions && visibleTransactions.length > 0 ? (
+                                    visibleTransactions.map((t, index) => {
                                         const status = statusConfig[t.status] || statusConfig.pending;
                                         const type = typeConfig[t.type] || typeConfig.sale;
                                         const TypeIcon = type.icon;
@@ -488,7 +520,7 @@ export default function Transactions({ transactions = [], filters = {}, periodCo
                                                         <div>
                                                             <p className="font-bold text-gray-900 print:text-gray-950 print:text-[10px] text-xs sm:text-sm">{formatRupiah(t.price)}</p>
                                                             {(t.quantity || 1) > 1 && (
-                                                                <p className="text-[10px] text-gray-400 print:text-gray-600 font-normal">
+                                                                <p className="text-[10px] text-gray-600 font-normal">
                                                                     {t.quantity} {t.product?.unit || 'satuan'} @ {formatRupiah(t.product?.discounted_price ?? t.product?.price ?? Math.round(t.price / (t.quantity || 1)))}
                                                                 </p>
                                                             )}

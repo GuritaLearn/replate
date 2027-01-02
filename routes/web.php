@@ -21,25 +21,7 @@ use Inertia\Inertia;
 // ============ LANDING PAGE & HALAMAN PUBLIK ============
 Route::get('/', function (ImpactAnalyticsService $impactService) {
     $featuredProducts = Product::with('user')
-        ->where('quantity', '>', 0)
-        ->where(function ($query) {
-            $query->where(function ($query) {
-                $query->whereIn('status', [
-                    ProductStatus::ACTIVE,
-                    ProductStatus::TIMEOUT_STAGE_1,
-                ])->where(function ($query) {
-                    $query->where('timer_paused', true)
-                        ->orWhereNull('timeout_at')
-                        ->orWhere('timeout_at', '>', now());
-                });
-            })->orWhere(function ($query) {
-                $query->where('status', ProductStatus::TIMEOUT_STAGE_2)
-                    ->where(function ($query) {
-                        $query->where('timer_paused', true)
-                            ->orWhere('timeout_at', '>', now()->subHours(24));
-                    });
-            });
-        })
+        ->marketplaceAvailable()
         ->latest()
         ->take(4)
         ->get();
@@ -164,6 +146,7 @@ Route::middleware(['auth', 'role:partner'])->prefix('partner')->name('partner.')
     Route::get('/dashboard', [DashboardController::class, 'partner'])->name('dashboard');
     Route::get('/history', [DashboardController::class, 'partnerHistory'])->name('history');
     Route::patch('/transactions/{transaction}/confirm', [TransactionController::class, 'partnerConfirm'])->name('confirm');
+    Route::patch('/transactions/{transaction}/reject', [TransactionController::class, 'partnerReject'])->name('reject');
 });
 
 // ============ Test Notifications ============

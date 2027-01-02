@@ -308,4 +308,63 @@ class ProcessTimeoutTest extends TestCase
             'type' => TransactionType::PARTNER_TRANSFER->value,
         ]);
     }
+
+    public function test_expired_product_without_partner_consent_closes_without_partner_transfer(): void
+    {
+        $seller = User::factory()->create();
+        $buyer = User::factory()->create();
+        $partnerUser = User::factory()->create(['role' => UserRole::PARTNER]);
+
+        PartnerProfile::create([
+            'user_id' => $partnerUser->id,
+            'partner_type' => PartnerType::UMKM->value,
+            'daily_capacity_kg' => 100,
+            'today_received_kg' => 0,
+            'is_active' => true,
+        ]);
+
+        $sellBarterProduct = Product::factory()->create([
+            'user_id' => $seller->id,
+            'transaction_mode' => TransactionMode::SELL_AND_BARTER,
+            'condition' => 'layak_konsumsi',
+            'weight_grams' => 2000,
+            'status' => ProductStatus::TIMEOUT_STAGE_1,
+            'timer_paused' => false,
+            'allow_partner_transfer' => false,
+            'timeout_at' => now()->subMinute(),
+        ]);
+
+        $offer = BarterOffer::create([
+            'product_id' => $sellBarterProduct->id,
+            'offerer_id' => $buyer->id,
+            'offer_description' => 'Tukar dengan telur',
+            'status' => BarterOfferStatus::PENDING,
+        ]);
+
+        $donateProduct = Product::factory()->create([
+            'user_id' => $seller->id,
+            'transaction_mode' => TransactionMode::DONATE,
+            'condition' => 'layak_konsumsi',
+            'weight_grams' => 2000,
+            'status' => ProductStatus::TIMEOUT_STAGE_2,
+            'timer_paused' => false,
+            'allow_partner_transfer' => false,
+            'timeout_at' => now()->subHours(25),
+        ]);
+
+        $this->artisan('products:process-timeout')->assertSuccessful();
+
+        $this->assertEquals(ProductStatus::EXPIRED, $sellBarterProduct->fresh()->status);
+        $this->assertEquals(BarterOfferStatus::REJECTED, $offer->fresh()->status);
+        $this->assertEquals(ProductStatus::EXPIRED, $donateProduct->fresh()->status);
+
+        $this->assertDatabaseMissing('transactions', [
+            'product_id' => $sellBarterProduct->id,
+            'type' => TransactionType::PARTNER_TRANSFER->value,
+        ]);
+        $this->assertDatabaseMissing('transactions', [
+            'product_id' => $donateProduct->id,
+            'type' => TransactionType::PARTNER_TRANSFER->value,
+        ]);
+    }
 }

@@ -46,12 +46,12 @@ export default function ImpactTicker({ stats }) {
                                     <span className="text-xs sm:text-sm font-bold text-gray-800 mt-1 block">
                                         {item.label}
                                     </span>
-                                    <span className="text-[11px] text-gray-500 mt-1 block leading-relaxed line-clamp-2">
+                                    <span className="text-[11px] text-gray-600 mt-1 block leading-relaxed line-clamp-2">
                                         {item.sublabel}
                                     </span>
                                 </div>
-                                <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-100 flex items-center justify-center flex-shrink-0">
-                                    <Icon size={22} />
+                                <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                                    <Icon size={22} aria-hidden="true" />
                                 </div>
                             </div>
                         );

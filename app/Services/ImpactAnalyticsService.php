@@ -33,6 +33,7 @@ class ImpactAnalyticsService
 
         $humanConsumptionGrams = Transaction::where('transactions.status', TransactionStatus::COMPLETED)
             ->join('products', 'transactions.product_id', '=', 'products.id')
+            ->where('transactions.type', '!=', TransactionType::PARTNER_TRANSFER)
             ->whereIn('products.condition', ['layak_konsumsi', 'layak_olah'])
             ->sum('transactions.weight_grams');
         $mealsEquivalent = (int) floor($humanConsumptionGrams / 350);
@@ -49,98 +50,10 @@ class ImpactAnalyticsService
         $totalPartners = User::where('role', UserRole::PARTNER)->count();
         $totalProducts = Product::count();
 
-        // Distribusi per Kategori Pangan Lengkap (Kg & Persentase)
-        $completedTransactions = Transaction::where('transactions.status', TransactionStatus::COMPLETED)
-            ->join('products', 'transactions.product_id', '=', 'products.id')
-            ->select('products.category', 'products.condition', 'transactions.weight_grams', 'transactions.id')
-            ->get();
-
-        $categoryBuckets = [
-            'siap_santap' => ['name' => 'Makanan Siap Santap', 'weight_grams' => 0, 'tx_count' => 0],
-            'roti_kue' => ['name' => 'Roti & Kue', 'weight_grams' => 0, 'tx_count' => 0],
-            'makanan_kemasan' => ['name' => 'Makanan Kemasan', 'weight_grams' => 0, 'tx_count' => 0],
-            'sayur' => ['name' => 'Sayur', 'weight_grams' => 0, 'tx_count' => 0],
-            'buah' => ['name' => 'Buah', 'weight_grams' => 0, 'tx_count' => 0],
-            'daging_ikan_telur' => ['name' => 'Daging, Ikan & Telur', 'weight_grams' => 0, 'tx_count' => 0],
-            'bahan_pokok' => ['name' => 'Bahan Pokok & Bahan Mentah Lainnya', 'weight_grams' => 0, 'tx_count' => 0],
-            'produk_olahan' => ['name' => 'Produk Olahan UMKM', 'weight_grams' => 0, 'tx_count' => 0],
-            'pakan_kompos' => ['name' => 'Sisa Organik untuk Pakan atau Kompos', 'weight_grams' => 0, 'tx_count' => 0],
-        ];
-
-        foreach ($completedTransactions as $tx) {
-            $cat = $tx->category instanceof \BackedEnum ? $tx->category->value : $tx->category;
-            $cond = $tx->condition instanceof \BackedEnum ? $tx->condition->value : $tx->condition;
-            $weight = (int) ($tx->weight_grams ?? 0);
-
-            if ($cond === 'layak_pakan_kompos' || $cat === 'sisa_organik') {
-                $bucketKey = 'pakan_kompos';
-            } elseif ($cat === 'siap_santap' || ($cat === 'olahan' && $cond === 'layak_konsumsi')) {
-                $bucketKey = 'siap_santap';
-            } elseif (in_array($cat, ['roti_kue', 'roti_kemasan'], true)) {
-                $bucketKey = 'roti_kue';
-            } elseif ($cat === 'makanan_kemasan') {
-                $bucketKey = 'makanan_kemasan';
-            } elseif ($cat === 'olahan_umkm' || $cat === 'olahan') {
-                $bucketKey = 'produk_olahan';
-            } elseif (in_array($cat, ['sayur', 'sayur_buah', 'hasil_bumi'], true)) {
-                $bucketKey = 'sayur';
-            } elseif ($cat === 'buah') {
-                $bucketKey = 'buah';
-            } elseif ($cat === 'daging_ikan_telur') {
-                $bucketKey = 'daging_ikan_telur';
-            } else {
-                $bucketKey = 'bahan_pokok';
-            }
-
-            $categoryBuckets[$bucketKey]['weight_grams'] += $weight;
-            $categoryBuckets[$bucketKey]['tx_count'] += 1;
-        }
-
-        $categoryStats = [];
-        foreach ($categoryBuckets as $key => $data) {
-            if ($data['tx_count'] > 0 || $totalWeightGrams == 0) {
-                $weightKg = round($data['weight_grams'] / 1000, 1);
-                $pct = $totalWeightGrams > 0 ? round(($data['weight_grams'] / $totalWeightGrams) * 100, 1) : 0;
-                $categoryStats[$key] = [
-                    'label' => $data['name'],
-                    'weight_kg' => $weightKg,
-                    'percentage' => $pct,
-                    'transactions' => $data['tx_count'],
-                ];
-            }
-        }
-
-        // Distribusi per Mode Transaksi (Jual, Barter, Donasi, Alih Fungsi)
-        $modeStats = Transaction::where('status', TransactionStatus::COMPLETED)
-            ->select('type', DB::raw('COUNT(*) as count'), DB::raw('SUM(price) as total_amount'))
-            ->groupBy('type')
-            ->get()
-            ->mapWithKeys(function ($item) {
-                $typeKey = $item->type instanceof \BackedEnum ? $item->type->value : $item->type;
-                return [$typeKey => [
-                    'count' => $item->count,
-                    'total_amount' => $item->total_amount ?? 0,
-                ]];
-            })->toArray();
-
-        // Distribusi Sebaran Per Desa
-        $villageStats = Transaction::where('transactions.status', TransactionStatus::COMPLETED)
-            ->join('products', 'transactions.product_id', '=', 'products.id')
-            ->whereNotNull('products.desa')
-            ->where('products.desa', '!=', '')
-            ->select('products.desa', 'products.kecamatan', DB::raw('SUM(transactions.weight_grams) as total_weight'), DB::raw('COUNT(transactions.id) as count'))
-            ->groupBy('products.desa', 'products.kecamatan')
-            ->orderByDesc('total_weight')
-            ->limit(6)
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'desa' => $item->desa,
-                    'kecamatan' => $item->kecamatan,
-                    'weight_kg' => round($item->total_weight / 1000, 1),
-                    'count' => $item->count,
-                ];
-            })->toArray();
+        $breakdowns = $this->aggregateBreakdowns(
+            Transaction::where('transactions.status', TransactionStatus::COMPLETED),
+            (float) $totalWeightGrams
+        );
 
         return [
             'total_weight_kg' => $totalKg,
@@ -152,9 +65,9 @@ class ImpactAnalyticsService
             'total_users' => $totalUsers,
             'total_partners' => $totalPartners,
             'total_products' => $totalProducts,
-            'categories' => $categoryStats,
-            'modes' => $modeStats,
-            'villages' => $villageStats,
+            'categories' => $breakdowns['categories'],
+            'modes' => $breakdowns['modes'],
+            'villages' => $breakdowns['villages'],
         ];
     }
 
@@ -344,10 +257,9 @@ class ImpactAnalyticsService
      */
     public function getEsgReport(string $period = 'all'): array
     {
-        $query = $this->completedTransactionsForPeriod($period)
-            ->join('products', 'transactions.product_id', '=', 'products.id');
+        $baseQuery = $this->completedTransactionsForPeriod($period);
 
-        $totalWeightGrams = (float) $query->sum('transactions.weight_grams');
+        $totalWeightGrams = (float) (clone $baseQuery)->sum('transactions.weight_grams');
         $totalKg = round($totalWeightGrams / 1000, 2);
         $totalTons = round($totalKg / 1000, 3);
 
@@ -357,26 +269,33 @@ class ImpactAnalyticsService
 
         $waterSavedLiters = round($totalKg * 250);
 
-        $humanConsumptionGrams = (float) $this->completedTransactionsForPeriod($period)
+        $humanConsumptionGrams = (float) (clone $baseQuery)
             ->join('products', 'transactions.product_id', '=', 'products.id')
+            ->where('transactions.type', '!=', TransactionType::PARTNER_TRANSFER)
             ->whereIn('products.condition', ['layak_konsumsi', 'layak_olah'])
             ->sum('transactions.weight_grams');
         $consumptionKg = round($humanConsumptionGrams / 1000, 1);
 
-        $compostPakanKg = round((float) $this->completedTransactionsForPeriod($period)
+        $compostPakanKg = round((float) (clone $baseQuery)
             ->join('products', 'transactions.product_id', '=', 'products.id')
-            ->where('products.condition', 'layak_pakan_kompos')
+            ->where(function (Builder $q) {
+                $q->where('transactions.type', TransactionType::PARTNER_TRANSFER)
+                    ->orWhere('products.condition', 'layak_pakan_kompos');
+            })
             ->sum('transactions.weight_grams') / 1000, 1);
 
-        $totalEconomicVal = (int) $this->completedTransactionsForPeriod($period)->sum('price');
+        $totalEconomicVal = (int) (clone $baseQuery)->sum('price');
+        $totalCompletedTx = (clone $baseQuery)->count();
         $mealsSaved = (int) floor($humanConsumptionGrams / 350);
-        $missingWeightSnapshots = $this->completedTransactionsForPeriod($period)
+        $missingWeightSnapshots = (clone $baseQuery)
             ->whereNull('weight_grams')
             ->count();
 
+        $breakdowns = $this->aggregateBreakdowns($baseQuery, $totalWeightGrams);
+
         return [
             'period' => $period,
-            'generated_at' => now()->translatedFormat('d F Y, H:i:s T'),
+            'generated_at' => now()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('d F Y, H:i') . ' WIB',
             'metrics' => [
                 'total_food_rescued_kg' => $totalKg,
                 'total_food_rescued_tons' => $totalTons,
@@ -386,16 +305,120 @@ class ImpactAnalyticsService
                 'water_footprint_saved_liters' => $waterSavedLiters,
                 'meals_distributed' => $mealsSaved,
                 'economic_circular_value' => $totalEconomicVal,
+                'completed_tx' => $totalCompletedTx,
                 'human_consumption_kg' => $consumptionKg,
                 'compost_feed_kg' => $compostPakanKg,
                 'transactions_missing_weight_snapshot' => $missingWeightSnapshots,
             ],
+            'categories' => $breakdowns['categories'],
+            'modes' => $breakdowns['modes'],
+            'villages' => $breakdowns['villages'],
             'standards' => [
-                'framework' => 'Asumsi internal Replate, bukan audit atau standar pihak ketiga',
-                'emission_factor' => 'Estimasi internal: 2.50 kg CO2e per kg pangan',
-                'methane_factor' => 'Estimasi internal: 0.105 kg CH4 per kg pangan',
-                'water_factor' => 'Estimasi internal: 250 L per kg pangan',
+                'framework' => 'Asumsi internal Replate berdasarkan catatan berat transaksi selesai, bukan audit atau pengukuran lapangan pihak ketiga',
+                'emission_factor' => '2,50 kg CO2e per kg pangan terselamatkan',
+                'methane_factor' => '0,105 kg CH4 per kg pangan terselamatkan',
+                'water_factor' => '250 liter air per kg pangan terselamatkan',
             ],
+        ];
+    }
+
+    private function aggregateBreakdowns(Builder $baseQuery, float $totalWeightGrams): array
+    {
+        $completedTransactions = (clone $baseQuery)
+            ->join('products', 'transactions.product_id', '=', 'products.id')
+            ->select('products.category', 'products.condition', 'transactions.weight_grams', 'transactions.id')
+            ->get();
+
+        $categoryBuckets = [
+            'siap_santap' => ['name' => 'Makanan Siap Santap', 'weight_grams' => 0, 'tx_count' => 0],
+            'roti_kue' => ['name' => 'Roti & Kue', 'weight_grams' => 0, 'tx_count' => 0],
+            'makanan_kemasan' => ['name' => 'Makanan Kemasan', 'weight_grams' => 0, 'tx_count' => 0],
+            'sayur' => ['name' => 'Sayur', 'weight_grams' => 0, 'tx_count' => 0],
+            'buah' => ['name' => 'Buah', 'weight_grams' => 0, 'tx_count' => 0],
+            'daging_ikan_telur' => ['name' => 'Daging, Ikan & Telur', 'weight_grams' => 0, 'tx_count' => 0],
+            'bahan_pokok' => ['name' => 'Bahan Pokok & Bahan Mentah Lainnya', 'weight_grams' => 0, 'tx_count' => 0],
+            'produk_olahan' => ['name' => 'Produk Olahan UMKM', 'weight_grams' => 0, 'tx_count' => 0],
+            'pakan_kompos' => ['name' => 'Sisa Organik untuk Pakan atau Kompos', 'weight_grams' => 0, 'tx_count' => 0],
+        ];
+
+        foreach ($completedTransactions as $tx) {
+            $cat = $tx->category instanceof \BackedEnum ? $tx->category->value : $tx->category;
+            $cond = $tx->condition instanceof \BackedEnum ? $tx->condition->value : $tx->condition;
+            $weight = (int) ($tx->weight_grams ?? 0);
+
+            if ($cond === 'layak_pakan_kompos' || $cat === 'sisa_organik') {
+                $bucketKey = 'pakan_kompos';
+            } elseif ($cat === 'siap_santap' || ($cat === 'olahan' && $cond === 'layak_konsumsi')) {
+                $bucketKey = 'siap_santap';
+            } elseif (in_array($cat, ['roti_kue', 'roti_kemasan'], true)) {
+                $bucketKey = 'roti_kue';
+            } elseif ($cat === 'makanan_kemasan') {
+                $bucketKey = 'makanan_kemasan';
+            } elseif ($cat === 'olahan_umkm' || $cat === 'olahan') {
+                $bucketKey = 'produk_olahan';
+            } elseif (in_array($cat, ['sayur', 'sayur_buah', 'hasil_bumi'], true)) {
+                $bucketKey = 'sayur';
+            } elseif ($cat === 'buah') {
+                $bucketKey = 'buah';
+            } elseif ($cat === 'daging_ikan_telur') {
+                $bucketKey = 'daging_ikan_telur';
+            } else {
+                $bucketKey = 'bahan_pokok';
+            }
+
+            $categoryBuckets[$bucketKey]['weight_grams'] += $weight;
+            $categoryBuckets[$bucketKey]['tx_count'] += 1;
+        }
+
+        $categoryStats = [];
+        foreach ($categoryBuckets as $key => $data) {
+            if ($data['tx_count'] > 0 || $totalWeightGrams == 0.0) {
+                $weightKg = round($data['weight_grams'] / 1000, 1);
+                $pct = $totalWeightGrams > 0 ? round(($data['weight_grams'] / $totalWeightGrams) * 100, 1) : 0;
+                $categoryStats[$key] = [
+                    'label' => $data['name'],
+                    'weight_kg' => $weightKg,
+                    'percentage' => $pct,
+                    'transactions' => $data['tx_count'],
+                ];
+            }
+        }
+
+        $modeStats = (clone $baseQuery)
+            ->select('type', DB::raw('COUNT(*) as count'), DB::raw('SUM(price) as total_amount'), DB::raw('SUM(weight_grams) as total_weight_grams'))
+            ->groupBy('type')
+            ->get()
+            ->mapWithKeys(function ($item) {
+                $typeKey = $item->type instanceof \BackedEnum ? $item->type->value : $item->type;
+                return [$typeKey => [
+                    'count' => (int) $item->count,
+                    'total_amount' => (int) ($item->total_amount ?? 0),
+                    'weight_kg' => round(((int) ($item->total_weight_grams ?? 0)) / 1000, 1),
+                ]];
+            })->toArray();
+
+        $villageStats = (clone $baseQuery)
+            ->join('products', 'transactions.product_id', '=', 'products.id')
+            ->whereNotNull('products.desa')
+            ->where('products.desa', '!=', '')
+            ->select('products.desa', 'products.kecamatan', DB::raw('SUM(transactions.weight_grams) as total_weight'), DB::raw('COUNT(transactions.id) as count'))
+            ->groupBy('products.desa', 'products.kecamatan')
+            ->orderByDesc('total_weight')
+            ->limit(6)
+            ->get()
+            ->map(function ($item) {
+                return [
+                    'desa' => $item->desa,
+                    'kecamatan' => $item->kecamatan,
+                    'weight_kg' => round($item->total_weight / 1000, 1),
+                    'count' => (int) $item->count,
+                ];
+            })->toArray();
+
+        return [
+            'categories' => $categoryStats,
+            'modes' => $modeStats,
+            'villages' => $villageStats,
         ];
     }
 

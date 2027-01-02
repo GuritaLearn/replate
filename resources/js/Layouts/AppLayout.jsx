@@ -25,6 +25,7 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import Toast from '@/Components/Toast';
+import UserAvatar from '@/Components/ui/UserAvatar';
 
 const NAV_ITEMS = {
     guest: [
@@ -67,6 +68,10 @@ export default function AppLayout({ children }) {
 
     // State untuk unread count yang bisa diupdate real-time
     const [unreadCount, setUnreadCount] = useState(unreadNotifications ?? 0);
+
+    useEffect(() => {
+        setUnreadCount(unreadNotifications ?? 0);
+    }, [unreadNotifications]);
 
     // State untuk toast notifikasi
     const [toasts, setToasts] = useState([]);
@@ -197,16 +202,20 @@ export default function AppLayout({ children }) {
                     !collapsed ? (
                         <div className="px-5 py-4 border-b border-gray-100 flex-shrink-0">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-semibold text-sm flex-shrink-0">
-                                    {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                                </div>
+                                <UserAvatar
+                                    src={user.profile_photo}
+                                    name={user.name || 'U'}
+                                    sizeClass="w-10 h-10"
+                                    textClass="text-sm"
+                                    className="border border-gray-200"
+                                />
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm font-medium text-gray-900 truncate">{user.name}</p>
                                     <span className={`inline-block text-[10px] px-1.5 py-0.5 rounded font-medium mt-0.5 ${roleColors[role]}`}>
                                         {roleLabels[role]}
                                     </span>
                                     {user.points > 0 && (
-                                        <span className="inline-block text-[10px] px-1.5 py-0.5 rounded font-medium mt-0.5 bg-amber-100 text-amber-700 ml-1">
+                                        <span className="inline-block text-[10px] px-1.5 py-0.5 rounded font-medium mt-0.5 bg-amber-100 text-amber-800 ml-1">
                                             {user.points} RePoin
                                         </span>
                                     )}
@@ -215,9 +224,13 @@ export default function AppLayout({ children }) {
                         </div>
                     ) : (
                         <div className="py-3 border-b border-gray-100 flex justify-center flex-shrink-0">
-                            <div className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 font-semibold text-sm">
-                                {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
-                            </div>
+                            <UserAvatar
+                                src={user.profile_photo}
+                                name={user.name || 'U'}
+                                sizeClass="w-9 h-9"
+                                textClass="text-sm"
+                                className="border border-gray-200"
+                            />
                         </div>
                     )
                 ) : (

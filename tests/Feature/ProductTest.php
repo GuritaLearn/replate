@@ -9,7 +9,10 @@ use App\Enums\ProductCondition;
 use App\Enums\TransactionMode;
 use App\Enums\PickupType;
 use App\Enums\ProductStatus;
+use App\Enums\TransactionStatus;
+use App\Enums\TransactionType;
 use App\Enums\UserRole;
+use App\Models\Transaction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -255,6 +258,150 @@ class ProductTest extends TestCase
             ]))
             ->assertRedirect(route('marketplace'))
             ->assertSessionHas('success', 'Produk berhasil diunggah!');
+    }
+
+    public function test_marketplace_hides_zero_stock_fully_reserved_and_expired_products(): void
+    {
+        $seller = User::factory()->create(['desa' => 'Tukangkayu', 'kecamatan' => 'Banyuwangi']);
+        $buyer = User::factory()->create(['desa' => 'Tukangkayu', 'kecamatan' => 'Banyuwangi']);
+
+        $available = Product::factory()->create([
+            'user_id' => $seller->id,
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
+            'quantity' => 2,
+            'status' => ProductStatus::ACTIVE,
+            'timeout_at' => now()->addHours(10),
+        ]);
+
+        // 1. quantity = 0 tapi status masih active
+        Product::factory()->create([
+            'user_id' => $seller->id,
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
+            'quantity' => 0,
+            'status' => ProductStatus::ACTIVE,
+        ]);
+
+        // 2. Seluruh stok sedang dipesan (pending)
+        $reserved = Product::factory()->create([
+            'user_id' => $seller->id,
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
+            'quantity' => 2,
+            'status' => ProductStatus::ACTIVE,
+        ]);
+        Transaction::create([
+            'product_id' => $reserved->id,
+            'buyer_id' => $buyer->id,
+            'seller_id' => $seller->id,
+            'type' => TransactionType::SALE,
+            'status' => TransactionStatus::PENDING,
+            'quantity' => 2,
+        ]);
+
+        // 3. Sudah melewati batas waktu tayang
+        Product::factory()->create([
+            'user_id' => $seller->id,
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
+            'quantity' => 3,
+            'status' => ProductStatus::TIMEOUT_STAGE_1,
+            'timeout_at' => now()->subMinute(),
+        ]);
+
+        // 4. Sudah terjual (sold)
+        Product::factory()->create([
+            'user_id' => $seller->id,
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
+            'quantity' => 0,
+            'status' => ProductStatus::SOLD,
+        ]);
+
+        $this->get(route('marketplace', ['desa' => 'Tukangkayu', 'kecamatan' => 'Banyuwangi']))
+            ->assertInertia(fn ($page) => $page
+                ->has('products.data', 1)
+                ->where('products.data.0.id', $available->id)
+            );
+
+        $this->get(route('home'))
+            ->assertInertia(fn ($page) => $page
+                ->has('featuredProducts', 1)
+                ->where('featuredProducts.0.id', $available->id)
+            );
+
+        $this->get(route('user.profile', $seller->id))
+            ->assertInertia(fn ($page) => $page
+                ->has('products', 1)
+                ->where('products.0.id', $available->id)
+                ->has('archivedProducts', 4)
+            );
+    }
+
+    public function test_expired_product_cannot_be_bought_bartered_or_claimed(): void
+    {
+        $seller = User::factory()->create(['desa' => 'Tukangkayu', 'kecamatan' => 'Banyuwangi']);
+        $buyer = User::factory()->create(['desa' => 'Tukangkayu', 'kecamatan' => 'Banyuwangi']);
+
+        $expiredSellBarter = Product::factory()->create([
+            'user_id' => $seller->id,
+            'transaction_mode' => TransactionMode::SELL_AND_BARTER,
+            'status' => ProductStatus::ACTIVE,
+            'quantity' => 2,
+            'timeout_at' => now()->subMinutes(5),
+        ]);
+
+        $expiredDonate = Product::factory()->create([
+            'user_id' => $seller->id,
+            'transaction_mode' => TransactionMode::DONATE,
+            'category' => ProductCategory::SIAP_SANTAP,
+            'status' => ProductStatus::TIMEOUT_STAGE_2,
+            'quantity' => 2,
+            'timeout_at' => now()->subHours(3),
+        ]);
+
+        $this->actingAs($buyer)
+            ->post("/products/{$expiredSellBarter->id}/buy", ['quantity' => 1])
+            ->assertSessionHas('error');
+
+        $this->actingAs($buyer)
+            ->post("/products/{$expiredSellBarter->id}/barter", ['offer_description' => 'Tukar beras'])
+            ->assertSessionHas('error');
+
+        $this->actingAs($buyer)
+            ->post("/products/{$expiredDonate->id}/claim-donation", ['quantity' => 1])
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_seller_can_disable_partner_transfer_on_create_and_edit(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create([
+            'desa' => 'Tukangkayu',
+            'kecamatan' => 'Banyuwangi',
+        ]);
+
+        $this->actingAs($user)
+            ->post('/products', $this->sellingProductPayload([
+                'allow_partner_transfer' => false,
+            ]))
+            ->assertRedirect(route('marketplace'));
+
+        $product = Product::firstOrFail();
+        $this->assertFalse($product->allow_partner_transfer);
+
+        $this->actingAs($user)
+            ->put("/products/{$product->id}", $this->sellingProductPayload([
+                'photo' => null,
+                'allow_partner_transfer' => true,
+            ]))
+            ->assertRedirect(route('products.mine'));
+
+        $this->assertTrue($product->fresh()->allow_partner_transfer);
     }
 
     private function sellingProductPayload(array $overrides = []): array

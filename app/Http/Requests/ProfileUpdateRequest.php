@@ -25,6 +25,8 @@ class ProfileUpdateRequest extends FormRequest
             'desa' => ['nullable', 'string', Rule::in($regions[$this->input('kecamatan')] ?? [])],
             'kecamatan' => ['nullable', 'string', Rule::in(array_keys($regions))],
             'address' => ['nullable', 'string', 'max:1000'],
+            'profile_photo' => ['nullable', 'image', 'max:2048'],
+            'remove_profile_photo' => ['nullable', 'boolean'],
         ];
     }
 }

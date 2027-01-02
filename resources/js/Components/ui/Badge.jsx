@@ -110,6 +110,7 @@ export const PRODUCT_STATUS_CONFIG = {
     bartered:        { label: 'Terbarter',         color: 'violet' },
     donated:         { label: 'Terdonasi',         color: 'sky'    },
     transferred:     { label: 'Selesai Alih',      color: 'gray'   },
+    expired:         { label: 'Waktu Habis (Ditutup)', color: 'gray' },
 };
 
 export const TXN_STATUS_CONFIG = {

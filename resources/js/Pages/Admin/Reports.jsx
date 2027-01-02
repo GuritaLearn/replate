@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import Modal from '@/Components/Modal';
 import { Head, Link, router } from '@inertiajs/react';
@@ -20,6 +20,7 @@ import {
     Trash2,
     RotateCcw,
     Check,
+    Search,
 } from 'lucide-react';
 
 const reasonLabels = {
@@ -65,6 +66,7 @@ function isVideoFile(path) {
 export default function Reports({ reports = [] }) {
     const [tabFilter, setTabFilter] = useState('all'); // 'all' | 'appeal' | 'product' | 'user'
     const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'pending' | 'reviewed' | 'dismissed'
+    const [searchQuery, setSearchQuery] = useState('');
 
     const [previewMedia, setPreviewMedia] = useState(null);
 
@@ -81,14 +83,28 @@ export default function Reports({ reports = [] }) {
 
     const pendingAppealsCount = reports.filter((r) => r.appeal_status === 'pending').length;
 
-    const filteredReports = reports.filter((r) => {
-        const isProduct = Boolean(r.product_id || r.product);
-        if (tabFilter === 'appeal' && r.appeal_status !== 'pending') return false;
-        if (tabFilter === 'product' && !isProduct) return false;
-        if (tabFilter === 'user' && isProduct) return false;
-        if (statusFilter !== 'all' && r.status !== statusFilter) return false;
-        return true;
-    });
+    const filteredReports = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return reports.filter((r) => {
+            const isProduct = Boolean(r.product_id || r.product);
+            if (tabFilter === 'appeal' && r.appeal_status !== 'pending') return false;
+            if (tabFilter === 'product' && !isProduct) return false;
+            if (tabFilter === 'user' && isProduct) return false;
+            if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+            if (!q) return true;
+            const targetUser = r.reported_user ?? r.product?.user;
+            const hay = [
+                `#${r.id}`,
+                r.product?.title || '',
+                targetUser?.name || '',
+                targetUser?.email || '',
+                r.reporter?.name || '',
+                reasonLabels[r.reason] || r.reason || '',
+                r.description || '',
+            ].join(' ').toLowerCase();
+            return hay.includes(q);
+        });
+    }, [reports, tabFilter, statusFilter, searchQuery]);
 
     const pendingCount = reports.filter((r) => r.status === 'pending').length;
     const productCount = reports.filter((r) => Boolean(r.product_id || r.product)).length;
@@ -205,13 +221,13 @@ export default function Reports({ reports = [] }) {
                         </button>
                         <button
                             type="submit"
-                            className={`flex-1 py-2 px-3 text-white text-xs font-semibold rounded-lg transition ${
+                            className={`flex-1 min-h-[44px] py-2 px-3 text-white text-xs font-semibold rounded-lg transition cursor-pointer ${
                                 actionModal.variant === 'success'
-                                    ? 'bg-emerald-600 hover:bg-emerald-700'
+                                    ? 'bg-emerald-700 hover:bg-emerald-800'
                                     : actionModal.variant === 'danger'
-                                    ? 'bg-rose-600 hover:bg-rose-700'
+                                    ? 'bg-rose-700 hover:bg-rose-800'
                                     : actionModal.variant === 'warning'
-                                    ? 'bg-amber-600 hover:bg-amber-700'
+                                    ? 'bg-amber-700 hover:bg-amber-800'
                                     : 'bg-slate-900 hover:bg-slate-800'
                             }`}
                         >
@@ -249,64 +265,89 @@ export default function Reports({ reports = [] }) {
                     </div>
                 </div>
 
-                {/* Filter Tabs */}
-                <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex bg-gray-100 p-1.5 rounded-xl text-xs sm:text-sm font-semibold flex-wrap gap-1.5">
-                        <button
-                            type="button"
-                            onClick={() => setTabFilter('all')}
-                            className={`px-3.5 py-2 rounded-lg transition ${
-                                tabFilter === 'all' ? 'bg-white text-gray-900 font-bold shadow-xs' : 'text-gray-700 hover:text-gray-900'
-                            }`}
-                        >
-                            Semua ({reports.length})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setTabFilter('appeal')}
-                            className={`px-3.5 py-2 rounded-lg transition flex items-center gap-2 ${
-                                tabFilter === 'appeal'
-                                    ? 'bg-white text-gray-900 font-bold shadow-xs'
-                                    : 'text-gray-700 hover:text-gray-900'
-                            }`}
-                        >
-                            <RotateCcw size={15} />
-                            Banding ({pendingAppealsCount})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setTabFilter('product')}
-                            className={`px-3.5 py-2 rounded-lg transition flex items-center gap-2 ${
-                                tabFilter === 'product' ? 'bg-white text-gray-900 font-bold shadow-xs' : 'text-gray-700 hover:text-gray-900'
-                            }`}
-                        >
-                            <Package size={15} />
-                            Produk ({productCount})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setTabFilter('user')}
-                            className={`px-3.5 py-2 rounded-lg transition flex items-center gap-2 ${
-                                tabFilter === 'user' ? 'bg-white text-gray-900 font-bold shadow-xs' : 'text-gray-700 hover:text-gray-900'
-                            }`}
-                        >
-                            <User size={15} />
-                            Pengguna ({userCount})
-                        </button>
+                {/* Filter Tabs + Instant Search */}
+                <div className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 shadow-xs space-y-3.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex bg-gray-100 p-1.5 rounded-xl text-xs sm:text-sm font-semibold flex-wrap gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => setTabFilter('all')}
+                                className={`min-h-[40px] px-3.5 py-2 rounded-lg transition cursor-pointer ${
+                                    tabFilter === 'all' ? 'bg-white text-gray-900 font-bold shadow-xs' : 'text-gray-700 hover:text-gray-900'
+                                }`}
+                            >
+                                Semua ({reports.length})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTabFilter('appeal')}
+                                className={`min-h-[40px] px-3.5 py-2 rounded-lg transition flex items-center gap-2 cursor-pointer ${
+                                    tabFilter === 'appeal'
+                                        ? 'bg-white text-gray-900 font-bold shadow-xs'
+                                        : 'text-gray-700 hover:text-gray-900'
+                                }`}
+                            >
+                                <RotateCcw size={15} aria-hidden="true" />
+                                Banding ({pendingAppealsCount})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTabFilter('product')}
+                                className={`min-h-[40px] px-3.5 py-2 rounded-lg transition flex items-center gap-2 cursor-pointer ${
+                                    tabFilter === 'product' ? 'bg-white text-gray-900 font-bold shadow-xs' : 'text-gray-700 hover:text-gray-900'
+                                }`}
+                            >
+                                <Package size={15} aria-hidden="true" />
+                                Produk ({productCount})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTabFilter('user')}
+                                className={`min-h-[40px] px-3.5 py-2 rounded-lg transition flex items-center gap-2 cursor-pointer ${
+                                    tabFilter === 'user' ? 'bg-white text-gray-900 font-bold shadow-xs' : 'text-gray-700 hover:text-gray-900'
+                                }`}
+                            >
+                                <User size={15} aria-hidden="true" />
+                                Pengguna ({userCount})
+                            </button>
+                        </div>
+
+                        <div className="flex items-center gap-2.5 text-xs sm:text-sm">
+                            <span className="text-gray-700 font-semibold">Status:</span>
+                            <select
+                                value={statusFilter}
+                                onChange={(e) => setStatusFilter(e.target.value)}
+                                aria-label="Filter status laporan"
+                                className="min-h-[42px] border border-gray-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:border-emerald-700 font-semibold text-gray-800 cursor-pointer"
+                            >
+                                <option value="all">Semua Status</option>
+                                <option value="pending">Perlu Ditinjau</option>
+                                <option value="reviewed">Selesai Ditindak</option>
+                                <option value="dismissed">Selesai</option>
+                            </select>
+                        </div>
                     </div>
 
-                    <div className="flex items-center gap-2.5 text-xs sm:text-sm">
-                        <span className="text-gray-600 font-semibold">Status:</span>
-                        <select
-                            value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value)}
-                            className="border border-gray-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:border-gray-800 font-semibold text-gray-800"
-                        >
-                            <option value="all">Semua Status</option>
-                            <option value="pending">Perlu Ditinjau</option>
-                            <option value="reviewed">Selesai Ditindak</option>
-                            <option value="dismissed">Selesai</option>
-                        </select>
+                    <div className="relative">
+                        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Cari nomor laporan (#), nama terlapor, pelapor, atau produk..."
+                            aria-label="Cari laporan"
+                            className="w-full min-h-[44px] pl-10 pr-10 py-2 text-xs sm:text-sm border border-gray-200 rounded-xl text-gray-900 placeholder-gray-500 focus:outline-none focus:border-emerald-700 focus:ring-1 focus:ring-emerald-700"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchQuery('')}
+                                aria-label="Hapus pencarian laporan"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-gray-600 hover:text-gray-900 cursor-pointer"
+                            >
+                                <X size={15} aria-hidden="true" />
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -366,10 +407,11 @@ export default function Reports({ reports = [] }) {
                                         <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
                                             <Link
                                                 href={`/reports/${r.id}`}
-                                                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition"
+                                                className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition"
                                                 target="_blank"
                                             >
-                                                Lihat Lengkap ↗
+                                                <Eye size={13} aria-hidden="true" />
+                                                Lihat Lengkap
                                             </Link>
                                             <span
                                                 className={`inline-flex items-center text-xs font-semibold border px-3 py-1.5 rounded-lg ${
@@ -573,7 +615,7 @@ export default function Reports({ reports = [] }) {
                                                                 adminNotes: 'Banding disetujui setelah ditinjau ulang oleh pengelola.',
                                                             })
                                                         }
-                                                        className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl transition flex items-center gap-2 shadow-xs"
+                                                        className="min-h-[44px] px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl transition flex items-center gap-2 shadow-xs cursor-pointer"
                                                     >
                                                         <Check size={16} />
                                                         Terima Banding
@@ -677,10 +719,25 @@ export default function Reports({ reports = [] }) {
                         })}
                     </div>
                 ) : (
-                    <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 space-y-2">
-                        <CheckCircle size={36} className="mx-auto text-emerald-600" />
+                    <div className="text-center py-16 bg-white rounded-2xl border border-gray-200 space-y-2 px-4">
+                        <CheckCircle size={36} className="mx-auto text-emerald-700" aria-hidden="true" />
                         <h3 className="text-base font-bold text-gray-900">Tidak Ada Laporan</h3>
-                        <p className="text-xs sm:text-sm text-gray-500">Tidak ada data laporan pada kategori ini.</p>
+                        <p className="text-xs sm:text-sm text-gray-600">
+                            {reports.length > 0 ? 'Tidak ada laporan yang sesuai dengan filter atau pencarian.' : 'Tidak ada data laporan pada kategori ini.'}
+                        </p>
+                        {(searchQuery || tabFilter !== 'all' || statusFilter !== 'all') && reports.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearchQuery('');
+                                    setTabFilter('all');
+                                    setStatusFilter('all');
+                                }}
+                                className="mt-2 min-h-[40px] px-4 py-2 bg-emerald-700 text-white text-xs font-bold rounded-xl hover:bg-emerald-800 transition cursor-pointer"
+                            >
+                                Reset filter
+                            </button>
+                        )}
                     </div>
                 )}
             </div>

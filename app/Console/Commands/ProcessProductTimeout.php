@@ -366,6 +366,15 @@ class ProcessProductTimeout extends Command
                 return ['status' => 'open_transaction_pending'];
             }
 
+            if ($product->allow_partner_transfer === false) {
+                $product->update(['status' => ProductStatus::EXPIRED]);
+
+                return [
+                    'status' => 'closed_by_preference',
+                    'product' => $product,
+                ];
+            }
+
             $partnerTypes = $product->eligiblePartnerTypes();
             $weightKg = ($product->weight_grams > 0) ? round($product->weight_grams / 1000) : $product->quantity;
 
@@ -416,6 +425,19 @@ class ProcessProductTimeout extends Command
                 'direct_from_sale_or_barter' => $directlyFromSaleOrBarter,
             ]);
             $this->warn("Produk {$transfer['product_id']} menunggu kuota mitra: belum ada partner dengan kapasitas tersedia.");
+            return;
+        }
+
+        if ($transfer['status'] === 'closed_by_preference') {
+            $product = $transfer['product'];
+            Notification::create([
+                'user_id' => $product->user_id,
+                'title' => 'Waktu tayang produk habis',
+                'message' => "Batas waktu tayang \"{$product->title}\" telah habis dan listing ditutup otomatis sesuai pilihan Anda (tidak dialihkan ke mitra).",
+                'type' => NotificationType::TIMEOUT,
+                'related_id' => $product->id,
+                'related_type' => Product::class,
+            ]);
             return;
         }
 

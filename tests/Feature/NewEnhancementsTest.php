@@ -98,6 +98,41 @@ class NewEnhancementsTest extends TestCase
         $this->assertSame(45000, $year['economic_circular_value']);
     }
 
+    public function test_partner_transfer_of_edible_food_is_counted_as_compost_feed_not_human_consumption(): void
+    {
+        $seller = User::factory()->create();
+        $partner = User::factory()->create(['role' => UserRole::PARTNER]);
+
+        $edibleExpired = Product::factory()->create([
+            'user_id' => $seller->id,
+            'condition' => ProductCondition::LAYAK_KONSUMSI,
+            'quantity' => 1,
+            'weight_grams' => 2000,
+        ]);
+
+        Transaction::create([
+            'product_id' => $edibleExpired->id,
+            'buyer_id' => $partner->id,
+            'seller_id' => $seller->id,
+            'partner_id' => $partner->id,
+            'type' => TransactionType::PARTNER_TRANSFER,
+            'status' => TransactionStatus::COMPLETED,
+            'quantity' => 1,
+            'weight_grams' => 2000,
+            'completed_at' => now(),
+        ]);
+
+        $service = app(ImpactAnalyticsService::class);
+        $global = $service->getGlobalImpact();
+        $report = $service->getEsgReport('all');
+
+        $this->assertEquals(2.0, $global['total_weight_kg']);
+        $this->assertSame(0, $global['total_meals_saved']);
+        $this->assertEquals(0.0, $report['metrics']['human_consumption_kg']);
+        $this->assertEquals(2.0, $report['metrics']['compost_feed_kg']);
+        $this->assertStringContainsString('WIB', $report['generated_at']);
+    }
+
     public function test_impact_uses_transaction_weight_snapshots_after_product_weight_changes(): void
     {
         $seller = User::factory()->create();

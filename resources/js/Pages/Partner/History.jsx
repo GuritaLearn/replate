@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import ProductImage from '@/Components/ui/ProductImage';
 import { Head, Link } from '@inertiajs/react';
@@ -11,20 +11,31 @@ import {
     User,
     Calendar,
     ArrowLeft,
-    CheckCircle2
+    CheckCircle2,
+    X,
 } from 'lucide-react';
 
-export default function History({ history, totalWeight }) {
+export default function History({ history = [], totalWeight = 0 }) {
     const [search, setSearch] = useState('');
+    const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'weight_desc'
 
-    const filteredHistory = history.filter((item) => {
-        const query = search.toLowerCase();
-        const title = item.product?.title?.toLowerCase() || '';
-        const sellerName = item.product?.user?.name?.toLowerCase() || '';
-        const desa = item.product?.desa?.toLowerCase() || '';
-        const kecamatan = item.product?.kecamatan?.toLowerCase() || '';
-        return title.includes(query) || sellerName.includes(query) || desa.includes(query) || kecamatan.includes(query);
-    });
+    const filteredHistory = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        const list = history.filter((item) => {
+            if (!query) return true;
+            const title = item.product?.title?.toLowerCase() || '';
+            const sellerName = item.product?.user?.name?.toLowerCase() || '';
+            const desa = item.product?.desa?.toLowerCase() || '';
+            const kecamatan = item.product?.kecamatan?.toLowerCase() || '';
+            return title.includes(query) || sellerName.includes(query) || desa.includes(query) || kecamatan.includes(query);
+        });
+        return [...list].sort((a, b) => {
+            if (sortBy === 'weight_desc') {
+                return (Number(b.product?.weight_grams) || 0) - (Number(a.product?.weight_grams) || 0);
+            }
+            return new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime();
+        });
+    }, [history, search, sortBy]);
 
     return (
         <AppLayout>
@@ -61,17 +72,47 @@ export default function History({ history, totalWeight }) {
                     </div>
                 </div>
 
-                {/* Search Bar */}
-                <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm">
-                    <div className="relative">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                {/* Search & Sort Bar */}
+                <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-2xs flex flex-col sm:flex-row gap-3">
+                    <div className="relative flex-1">
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500" size={18} aria-hidden="true" />
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari berdasarkan nama produk, penjual, atau desa/kecamatan..."
-                            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-green-400 focus:bg-white transition"
+                            aria-label="Cari riwayat penerimaan"
+                            className="w-full min-h-[44px] pl-10 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder-gray-500 focus:outline-none focus:border-emerald-700 focus:bg-white transition"
                         />
+                        {search && (
+                            <button
+                                type="button"
+                                onClick={() => setSearch('')}
+                                aria-label="Hapus pencarian"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center text-gray-600 hover:text-gray-900 cursor-pointer"
+                            >
+                                <X size={15} aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                        {[
+                            { id: 'newest', label: 'Terbaru' },
+                            { id: 'weight_desc', label: 'Terberat' },
+                        ].map((opt) => (
+                            <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => setSortBy(opt.id)}
+                                className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                                    sortBy === opt.id
+                                        ? 'bg-emerald-700 text-white border-emerald-700'
+                                        : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                                }`}
+                            >
+                                {opt.label}
+                            </button>
+                        ))}
                     </div>
                 </div>
 
@@ -127,17 +168,17 @@ export default function History({ history, totalWeight }) {
                                                     <h3 className="font-bold text-gray-900 text-base">
                                                         {product?.title || 'Produk'}
                                                     </h3>
-                                                    <div className="flex items-center gap-4 text-xs text-gray-500 pt-1 flex-wrap">
+                                                    <div className="flex items-center gap-4 text-xs text-gray-600 pt-1 flex-wrap">
                                                         <span className="inline-flex items-center gap-1">
-                                                            <User size={13} className="text-gray-400" />
+                                                            <User size={13} className="text-gray-500" aria-hidden="true" />
                                                             Penjual: <strong>{seller?.name || 'Warga'}</strong>
                                                         </span>
                                                         <span className="inline-flex items-center gap-1">
-                                                            <MapPin size={13} className="text-gray-400" />
+                                                            <MapPin size={13} className="text-gray-500" aria-hidden="true" />
                                                             {product?.desa}, {product?.kecamatan}
                                                         </span>
                                                         <span className="inline-flex items-center gap-1">
-                                                            <Calendar size={13} className="text-gray-400" />
+                                                            <Calendar size={13} className="text-gray-500" aria-hidden="true" />
                                                             {dateFormatted}
                                                         </span>
                                                     </div>
@@ -146,8 +187,8 @@ export default function History({ history, totalWeight }) {
 
                                             {/* Status Stamp */}
                                             <div className="flex md:flex-col items-end justify-between flex-shrink-0">
-                                                <div className="flex items-center gap-1 text-green-600 bg-green-50 px-3 py-1.5 rounded-xl border border-green-200 text-xs font-bold">
-                                                    <CheckCircle2 size={16} />
+                                                <div className="flex items-center gap-1 text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 text-xs font-bold">
+                                                    <CheckCircle2 size={16} aria-hidden="true" />
                                                     <span>Terverifikasi</span>
                                                 </div>
                                             </div>
@@ -157,14 +198,14 @@ export default function History({ history, totalWeight }) {
                             })}
                         </div>
                     ) : (
-                        <div className="text-center py-12 px-4 border-2 border-dashed border-gray-100 rounded-xl">
-                            <div className="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 mx-auto mb-3">
-                                <Package size={24} />
+                        <div className="text-center py-12 px-4 border-2 border-dashed border-gray-200 rounded-xl">
+                            <div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 mx-auto mb-3">
+                                <Package size={24} aria-hidden="true" />
                             </div>
                             <h3 className="text-sm font-semibold text-gray-800">
                                 {search ? 'Tidak ada hasil yang cocok' : 'Belum ada riwayat penerimaan'}
                             </h3>
-                            <p className="text-xs text-gray-400 mt-1">
+                            <p className="text-xs text-gray-600 mt-1">
                                 {search ? 'Coba gunakan kata kunci pencarian yang lain.' : 'Produk yang berhasil dikonfirmasi akan muncul di halaman ini.'}
                             </p>
                         </div>

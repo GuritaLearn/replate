@@ -1,8 +1,10 @@
 import { Link } from '@inertiajs/react';
+import Toast from '@/Components/Toast';
 
 export default function GuestLayout({ children }) {
     return (
         <div className="min-h-screen flex bg-gray-50">
+            <Toast />
             <div className="hidden lg:flex lg:w-5/12 bg-emerald-950 text-white relative flex-col justify-between p-12 xl:p-16 border-r border-emerald-900">
                 <div>
                     <Link href="/" className="inline-flex items-center gap-2.5">
